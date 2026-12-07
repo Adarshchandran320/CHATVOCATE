@@ -178,3 +178,16 @@ SIMPLE_JWT = {
     'UPDATE_LAST_LOGIN': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
+
+
+# RAG & Knowledge Base Configuration
+
+OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
+OPENAI_CHAT_MODEL = os.getenv('OPENAI_CHAT_MODEL', 'gpt-4o-mini')
+OPENAI_EMBEDDING_MODEL = os.getenv('OPENAI_EMBEDDING_MODEL', 'text-embedding-3-small')
+
+_chroma_env = os.getenv('CHROMA_PERSIST_DIR', 'chroma_db').strip()
+CHROMA_PERSIST_DIR = Path(_chroma_env) if Path(_chroma_env).is_absolute() else (BASE_DIR / _chroma_env)
+
+_pdf_env = os.getenv('IPC_PDF_PATH', 'rag/data/ipc.pdf').strip()
+IPC_PDF_PATH = Path(_pdf_env) if Path(_pdf_env).is_absolute() else (BASE_DIR / _pdf_env)
