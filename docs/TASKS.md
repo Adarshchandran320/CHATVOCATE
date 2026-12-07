@@ -40,6 +40,7 @@
 ## Ticket 2 — Knowledge Base: `ingest_ipc` & Retrieval Verification
 - **Blocked by**: None
 - **Blocks**: Ticket 3
+- **Status**: Implemented on `feature/rag` (offline tests verified; live OpenAI embeddings test ready once `OPENAI_API_KEY` is set)
 - **Scope**:
   - Implement `ipc.IPCSection` (`section_number` indexed, `title`, `full_text`, `page`, `document_name`, timestamps) + `GET /api/ipc/sections/` and `GET /api/ipc/sections/{id}/` (with exact section-number lookup).
   - Build `backend/rag/document_loader.py` reading `backend/rag/data/ipc.pdf`; inspect whether the PDF is text-based or scanned (halt immediately with OCR-required notice if scanned).
@@ -47,11 +48,11 @@
   - Build `backend/rag/embeddings.py` (`OPENAI_EMBEDDING_MODEL` in `.env`, default `text-embedding-3-small`) and `backend/rag/vector_store.py` (persistent local ChromaDB at `CHROMA_PERSIST_DIR` with deterministic chunk IDs).
   - Build `python manage.py ingest_ipc` (populates SQLite `IPCSection` + ChromaDB) and `backend/rag/retriever.py`.
 - **Acceptance Tests**:
-  - [ ] Scanned/image-only PDF triggers clean abort reporting OCR is required without partial indexing.
-  - [ ] `python manage.py ingest_ipc` populates `IPCSection` and ChromaDB with `section`, `page`, and `filename` on every chunk; re-running produces no duplicate vectors.
-  - [ ] Pages without headings fall back cleanly to fixed overlapping windows while preserving page & filename metadata.
-  - [ ] `GET /api/ipc/sections/?section=302` and `GET /api/ipc/sections/{id}/` return exact section records.
-  - [ ] Standalone retrieval test passes on example evaluation queries (`Section 302`, `theft`, `robbery`, comparative IPC provisions, legal terminology) with accurate source metadata.
+  - [x] Scanned/image-only PDF triggers clean abort reporting OCR is required without partial indexing.
+  - [x] `python manage.py ingest_ipc` populates `IPCSection` and ChromaDB with `section`, `page`, and `filename` on every chunk; re-running produces no duplicate vectors (`545` SQLite rows, `624` Chroma chunks across two runs).
+  - [x] Pages without headings fall back cleanly to fixed overlapping windows while preserving page & filename metadata and logging a warning.
+  - [x] `GET /api/ipc/sections/?section=302` and `GET /api/ipc/sections/{id}/` return exact section records.
+  - [ ] Standalone live-embeddings retrieval test (`IPCRealEmbeddingsIntegrationTests`) passes on all 7 evaluation queries with `OPENAI_API_KEY` set (`RUN_REAL_EMBEDDINGS_TESTS=1`).
 
 ---
 

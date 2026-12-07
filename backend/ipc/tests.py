@@ -1,3 +1,306 @@
-from django.test import TestCase
+import hashlib
+import os
+import tempfile
+import unittest
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
 
-# Create your tests here.
+import pymupdf
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from ipc.models import IPCSection
+from rag.document_loader import PageContent, ScannedPDFError, load_ipc_pdf
+from rag.retriever import IPCRetriever
+from rag.text_splitter import parse_ipc_sections, split_ipc_pages
+from rag.vector_store import IPCVectorStore
+
+
+def fake_embed_texts(texts):
+    """Deterministic offline bag-of-words hashed embedding for unit/verification tests."""
+    import re
+
+    stop_words = {
+        'the', 'of', 'and', 'to', 'in', 'a', 'or', 'for', 'is', 'be', 'by', 'any',
+        'with', 'that', 'such', 'which', 'whoever', 'shall', 'may', 'what', 'how',
+        'do', 'i', 'explain', 'meaning', 'section', 'under', 'punished', 'punishment',
+    }
+    dim = 128
+    vectors = []
+    for text in texts:
+        vec = [0.0] * dim
+        tokens = [
+            tok for tok in re.findall(r'[a-z0-9]+', text.lower())
+            if tok not in stop_words and len(tok) > 1
+        ]
+        if not tokens:
+            vec[0] = 1.0
+        else:
+            for tok in tokens:
+                idx = int.from_bytes(hashlib.sha256(tok.encode('utf-8')).digest()[:2], 'big') % dim
+                vec[idx] += 1.0
+        norm = sum(x * x for x in vec) ** 0.5 or 1.0
+        vectors.append([x / norm for x in vec])
+    return vectors
+
+
+def _create_sample_pdf(path, pages):
+    doc = pymupdf.open()
+    for page_text in pages:
+        page = doc.new_page()
+        if page_text:
+            page.insert_text((72, 72), page_text)
+    doc.save(path)
+    doc.close()
+
+
+class DocumentLoaderAndSplitterTests(TestCase):
+    """Offline unit tests for PDF inspection, section parsing, and chunking."""
+
+    def test_scanned_pdf_detection_raises_error(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pdf_path = Path(tmpdir) / 'scanned.pdf'
+            _create_sample_pdf(pdf_path, ['', '   ', ''])
+            with self.assertRaises(ScannedPDFError):
+                load_ipc_pdf(pdf_path)
+
+    def test_parses_multiline_bracketed_and_multipage_sections_skipping_toc(self):
+        pages = [
+            PageContent(page_number=1, text='1\nTHE INDIAN PENAL CODE\nARRANGEMENT OF SECTIONS\n302. Punishment for murder.', filename='ipc.pdf', is_toc=True),
+            PageContent(
+                page_number=15,
+                text=(
+                    '15\nTHE INDIAN PENAL CODE\nACT NO. 45 OF 1860\n'
+                    '2[304A. Causing death by negligence.—Whoever causes the death of any person '
+                    'by doing any rash or negligent act shall be punished with imprisonment.\n'
+                    '75. Enhanced punishment for certain offences under Chapter XII or Chapter XVII after\n'
+                    'previous conviction.—Whoever, having been convicted, shall be punished.\n'
+                    '________________________________________________\n'
+                    '1. Subs. by Act 26 of 1955.\n'
+                ),
+                filename='ipc.pdf',
+            ),
+            PageContent(
+                page_number=90,
+                text=(
+                    '90\n390. Robbery.—In all robbery there is either theft or extortion.\n'
+                    'When theft is robbery.—Theft is robbery if the offender causes hurt.'
+                ),
+                filename='ipc.pdf',
+            ),
+            PageContent(
+                page_number=91,
+                text=(
+                    '91\nWhen extortion is robbery.—Extortion is robbery if the offender is in presence.\n'
+                    '392. Punishment for robbery.—Whoever commits robbery shall be punished up to ten years.'
+                ),
+                filename='ipc.pdf',
+            ),
+        ]
+
+        sections = parse_ipc_sections(pages)
+        by_num = {s.section_number: s for s in sections}
+
+        self.assertIn('304A', by_num)
+        self.assertIn('75', by_num)
+        self.assertNotIn('1', by_num)  # footnote must not parse as section 1
+        self.assertIn('390', by_num)
+        self.assertIn('When extortion is robbery', by_num['390'].full_text)
+        self.assertEqual(by_num['390'].page, 90)
+        self.assertIn('392', by_num)
+
+    def test_long_section_splits_with_overlap_and_missing_headings_use_fixed_window_fallback(self):
+        long_body = ' '.join([f'Clause {i} regarding culpable homicide and murder.' for i in range(180)])
+        pages = [
+            PageContent(
+                page_number=72,
+                text=f'72\n302. Punishment for murder.—{long_body}',
+                filename='ipc.pdf',
+            ),
+            PageContent(
+                page_number=99,
+                text='99\nAPPENDIX\nGeneral statutory schedule appendix without any numbered section headings present here. ' * 8,
+                filename='ipc.pdf',
+            ),
+        ]
+
+        with self.assertLogs('rag.text_splitter', level='WARNING') as cm:
+            chunks, sections = split_ipc_pages(pages, max_chunk_chars=600, chunk_overlap=100)
+
+        sec_302_chunks = [c for c in chunks if c.section == '302']
+        fallback_chunks = [c for c in chunks if c.page == 99]
+
+        self.assertGreater(len(sec_302_chunks), 1)
+        for chunk in sec_302_chunks:
+            self.assertEqual(chunk.page, 72)
+            self.assertEqual(chunk.filename, 'ipc.pdf')
+        self.assertGreaterEqual(len(fallback_chunks), 1)
+        self.assertTrue(any('99' in msg for msg in cm.output))
+        self.assertEqual(len(sections), 1)
+
+    def test_real_ipc_pdf_parses_without_duplicates_and_includes_key_sections(self):
+        from django.conf import settings
+
+        if not settings.IPC_PDF_PATH.exists():
+            self.skipTest('Supplied ipc.pdf not present.')
+
+        pages = load_ipc_pdf(settings.IPC_PDF_PATH)
+        chunks, sections = split_ipc_pages(pages)
+        by_num = {s.section_number: s for s in sections}
+
+        self.assertEqual(len(pages), 112)
+        self.assertEqual(len(sections), len(by_num))
+        self.assertGreaterEqual(len(sections), 500)
+        self.assertGreaterEqual(len(chunks), len(sections))
+        for required in ('1', '4', '75', '124A', '300', '302', '304A', '304B', '378', '390', '392', '499', '511'):
+            self.assertIn(required, by_num)
+
+
+class IngestAndRetrieverTests(APITestCase):
+    """Offline tests for ingest_ipc idempotency, IPCSection API, and hybrid retriever."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.pdf_path = Path(self.tmpdir.name) / 'ipc_test.pdf'
+        self.chroma_dir = Path(self.tmpdir.name) / 'chroma_db'
+        _create_sample_pdf(
+            self.pdf_path,
+            [
+                '1\nTHE INDIAN PENAL CODE\nARRANGEMENT OF SECTIONS\n302. Punishment for murder.',
+                (
+                    '15\nTHE INDIAN PENAL CODE\nACT NO. 45 OF 1860\n'
+                    '302. Punishment for murder.--Whoever commits murder shall be punished with death, '
+                    'or imprisonment for life, and shall also be liable to fine.\n'
+                    '378. Theft.--Whoever, intending to take dishonestly any movable property out of the '
+                    'possession of any person without that person consent, moves that property, commits theft.\n'
+                    '390. Robbery.--In all robbery there is either theft or extortion.\n'
+                    '392. Punishment for robbery.--Whoever commits robbery shall be punished with rigorous '
+                    'imprisonment for a term which may extend to ten years, and shall also be liable to fine.'
+                ),
+            ],
+        )
+
+    def tearDown(self):
+        IPCVectorStore.reset_cache()
+        self.tmpdir.cleanup()
+
+    def test_ingest_ipc_is_idempotent_and_populates_sqlite_and_chroma(self):
+        out1 = StringIO()
+        with patch('rag.embeddings.embed_texts', side_effect=fake_embed_texts):
+            call_command(
+                'ingest_ipc',
+                pdf=str(self.pdf_path),
+                chroma_dir=str(self.chroma_dir),
+                stdout=out1,
+            )
+
+        first_db_count = IPCSection.objects.count()
+        store = IPCVectorStore(persist_directory=self.chroma_dir)
+        first_chroma_count = store.count()
+
+        self.assertEqual(first_db_count, 4)
+        self.assertEqual(first_chroma_count, 4)
+
+        out2 = StringIO()
+        with patch('rag.embeddings.embed_texts', side_effect=fake_embed_texts):
+            call_command(
+                'ingest_ipc',
+                pdf=str(self.pdf_path),
+                chroma_dir=str(self.chroma_dir),
+                stdout=out2,
+            )
+
+        self.assertEqual(IPCSection.objects.count(), first_db_count)
+        self.assertEqual(store.count(), first_chroma_count)
+
+    def test_retriever_combines_exact_lookup_and_vector_search_with_threshold(self):
+        with patch('rag.embeddings.embed_texts', side_effect=fake_embed_texts):
+            call_command(
+                'ingest_ipc',
+                pdf=str(self.pdf_path),
+                chroma_dir=str(self.chroma_dir),
+                stdout=StringIO(),
+            )
+
+            retriever = IPCRetriever(
+                vector_store=IPCVectorStore(persist_directory=self.chroma_dir),
+                embed_fn=fake_embed_texts,
+                relevance_threshold=0.25,
+            )
+
+            exact_results = retriever.retrieve('What is Section 302?')
+            self.assertGreaterEqual(len(exact_results), 1)
+            self.assertEqual(exact_results[0]['section'], '302')
+            self.assertEqual(exact_results[0]['match_type'], 'exact')
+            self.assertEqual(exact_results[0]['document'], 'ipc_test.pdf')
+
+            theft_results = retriever.retrieve('Explain the meaning of theft')
+            self.assertTrue(any(r['section'] == '378' for r in theft_results))
+
+            unrelated_results = retriever.retrieve('How do I bake sourdough bread?')
+            self.assertEqual(unrelated_results, [])
+
+    def test_ipc_sections_api_list_lookup_and_detail(self):
+        with patch('rag.embeddings.embed_texts', side_effect=fake_embed_texts):
+            call_command(
+                'ingest_ipc',
+                pdf=str(self.pdf_path),
+                chroma_dir=str(self.chroma_dir),
+                stdout=StringIO(),
+            )
+
+        list_url = reverse('ipc:section-list')
+        resp_all = self.client.get(list_url)
+        self.assertEqual(resp_all.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(resp_all.data['results']), 4)
+
+        resp_filtered = self.client.get(f'{list_url}?section=302')
+        self.assertEqual(resp_filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(resp_filtered.data['results']), 1)
+        sec_id = resp_filtered.data['results'][0]['id']
+
+        detail_url = reverse('ipc:section-detail', kwargs={'pk': sec_id})
+        resp_detail = self.client.get(detail_url)
+        self.assertEqual(resp_detail.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp_detail.data['section_number'], '302')
+        self.assertEqual(resp_detail.data['title'], 'Punishment for murder')
+
+
+@unittest.skipUnless(
+    os.getenv('RUN_REAL_EMBEDDINGS_TESTS') == '1' and bool(os.getenv('OPENAI_API_KEY')),
+    'Requires RUN_REAL_EMBEDDINGS_TESTS=1 and OPENAI_API_KEY for live OpenAI embeddings.',
+)
+class IPCRealEmbeddingsIntegrationTests(TestCase):
+    """Live integration test against real OpenAI embeddings and persisted ChromaDB."""
+
+    EXAMPLE_QUESTIONS = [
+        'What does Section 302 describe in the supplied IPC document?',
+        'Explain the meaning of theft.',
+        'What does the supplied document say about robbery?',
+        'Explain the difference between theft and robbery.',
+        'What is the meaning of culpable homicide in the document?',
+        'How do I file a GST tax return online?',
+        'What is its punishment under Section 379?',
+    ]
+
+    def test_real_embeddings_retrieval_for_example_questions(self):
+        from django.conf import settings
+
+        store = IPCVectorStore(persist_directory=settings.CHROMA_PERSIST_DIR)
+        if store.count() == 0:
+            call_command('ingest_ipc')
+
+        retriever = IPCRetriever(vector_store=store)
+        print('\n=== REAL EMBEDDINGS RETRIEVAL RESULTS ===')
+        for question in self.EXAMPLE_QUESTIONS:
+            passages = retriever.retrieve(question)
+            refs = [
+                f"Sec {p['section']} (p.{p['page']}, {p['match_type']}, score={p['score']:.3f})"
+                for p in passages
+            ]
+            print(f'Q: {question}\n  -> {refs}')
+        self.assertGreater(len(retriever.retrieve(self.EXAMPLE_QUESTIONS[0])), 0)
