@@ -19,12 +19,19 @@
 
 ---
 
-## 2. Current Implementation Baseline
+## 2. Implementation Status & Remaining Scope
 
-- **Phase 1 (Approved Stitch Designs)**: Complete in `design/stitch_chatvocate_legal_ai_web_app/`.
-- **Phase 2 (Repository Setup)**: Complete (`frontend/` Vite + React + Tailwind v3; `backend/` Django `6.1.4` with `accounts`, `chatbot`, `ipc`, `contact`, and `rag/`).
-- **Phase 3 (Frontend UI)**: Implemented on branch `feature/frontend` (`c86881b`) using temporary mock chat/auth data (`frontend/src/mocks/chatMock.js`) pending backend integration.
-- **Remaining Work**: Backend apps & models, `ingest_ipc` & RAG pipeline, API endpoints & rate limiting, frontend–backend integration (including aligning `LoginPage` Forgot Password link, token storage split, and unified widget/chat persistence), and full-stack verification.
+### Completed (Out of Remaining Scope)
+- [x] **Phase 1 — Approved Stitch Designs**: Complete in `design/stitch_chatvocate_legal_ai_web_app/`.
+- [x] **Phase 2 — Repository Setup**: Complete (`frontend/` Vite + React + Tailwind v3; `backend/` Django `6.1.4` with `accounts`, `chatbot`, `ipc`, `contact`, and `rag/`).
+- [x] **Phase 3 — Frontend UI (`feature/frontend`, `c86881b`)**: Complete responsive pages (`/`, `/about`, `/contact`, `/login`, `/signup`, `/chat`), reusable components, floating + full-screen chat UI, and form validation using temporary mock data (`frontend/src/mocks/chatMock.js`).
+
+### In Scope (Remaining Work)
+- [ ] **Backend Apps & Models (`accounts`, `ipc`, `chatbot`, `contact`)**: Custom email-based `User`, `IPCSection`, `Conversation`, `Message`, `ContactMessage`, DRF serializers/permissions, CORS, and Django Admin views.
+- [ ] **Document Ingestion (`ingest_ipc`) & RAG Pipeline (`backend/rag/`)**: Scanned-PDF guard, section-boundary splitting with page fallback, SQLite `IPCSection` upsert, OpenAI embeddings + persistent ChromaDB, 6-turn query rewriting, hybrid exact + semantic retrieval, confidence threshold, and strict BNS/out-of-scope refusal.
+- [ ] **REST APIs & Rate Limiting**: Auth endpoints (`simplejwt`), unified `POST /api/chat/` (guest IP `20/hr`, authenticated `100/hr`), conversation history/delete endpoints, IPC section lookup endpoints, and Contact submission endpoint.
+- [ ] **Frontend–Backend Integration (Phase 8)**: Replace `src/mocks/chatMock.js` with centralized Axios client (`VITE_API_BASE_URL`), wire in-memory access token + `localStorage`/`sessionStorage` refresh token split, point `FORGOT PASSWORD?` directly to `/contact`, add `sessionStorage` `conversation_id` tab continuity + `"New chat"` in `ChatbotWidget`, and render inline HTTP `429` notices without clearing input.
+- [ ] **Testing & Verification**: Backend API tests, RAG retrieval/grounding/follow-up tests, and end-to-end integration tests.
 
 ---
 
