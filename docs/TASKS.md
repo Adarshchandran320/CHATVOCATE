@@ -59,20 +59,23 @@
 ## Ticket 3 — Chat Endpoint (Single Turn): `POST /api/chat/` for Guests & Users
 - **Blocked by**: Ticket 1, Ticket 2
 - **Blocks**: Tickets 4, 5, 6
+- **Status**: Implemented on `feature/chat` (offline tests verified; live 8-question evaluation ready once `OPENAI_API_KEY` is set)
 - **Scope**:
-  - Implement `backend/rag/prompts.py` and `backend/rag/rag_pipeline.py` (single-turn path):
-    - Validate input (non-empty, max length).
+  - Implement `backend/rag/prompts.py`, `backend/rag/llm.py` (`LLMClient` interface + `OpenAILLMClient`), and `backend/rag/rag_pipeline.py` (single-turn path):
+    - Validate input (non-empty, trimmed, max 1000 chars).
     - Hybrid retrieval: when query names a section number, fetch exact row from `ipc.IPCSection` and run ChromaDB similarity search for surrounding context.
-    - Apply retrieval confidence threshold; return limitation message if below threshold.
+    - Apply retrieval confidence threshold; return limitation message if below threshold without calling LLM.
     - Enforce strict refusal for BNS equivalents, CrPC/BNSS procedure, case law, or personal legal advice (mention once that IPC was replaced by BNS from **1 July 2024**; never answer BNS mappings from memory).
-    - Generate JSON `{ conversation_id, answer, sources: [{ section, page, document }] }` via `OPENAI_CHAT_MODEL`.
+    - Prompt-injection guard treating user questions and retrieved text strictly as data.
+    - Generate JSON `{ conversation_id: null, answer, sources: [{ section, page, document }] }` via `OPENAI_CHAT_MODEL`.
   - Expose `POST /api/chat/` in `chatbot` accepting both guests and authenticated users via one unified service.
 - **Acceptance Tests**:
-  - [ ] Single-turn IPC query returns `200` with grounded `answer` and verifiable `sources` (`section`, `page`, `document`) for both guests and logged-in users.
-  - [ ] Section-number query (`"What is Section 302?"`) retrieves exact `IPCSection` + vector context and cites Section 302.
-  - [ ] Off-topic / low-confidence query returns grounded limitation notice without fabricated IPC sections or penalties.
-  - [ ] BNS / CrPC / case-law / legal-advice query states it is outside the supplied document, mentions **1 July 2024** BNS replacement once, and does not fabricate BNS mappings.
-  - [ ] Empty/oversized payload returns `400`; LLM/retrieval error returns safe JSON without internal tracebacks or keys.
+  - [x] Single-turn IPC query returns `200` with grounded `answer` and deduplicated `sources` (`section`, `page`, `document`) for both guests and logged-in users.
+  - [x] Section-number query (`"What is Section 302?"`) retrieves exact `IPCSection` + vector context and cites Section 302.
+  - [x] Off-topic / low-confidence query returns grounded limitation notice without calling LLM or fabricating IPC sections/penalties.
+  - [x] BNS / CrPC / case-law / legal-advice query states it is outside the supplied document, mentions **1 July 2024** BNS replacement once, and never calls LLM.
+  - [x] Empty/oversized payload returns `400`; LLM/retrieval error returns clean `503` without internal tracebacks or keys.
+  - [x] Prompt contains retrieved passages and isolates user input from system prompt against prompt injection.
 
 ---
 
