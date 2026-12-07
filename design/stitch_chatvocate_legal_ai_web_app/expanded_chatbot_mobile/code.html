@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHATVOCATE AI — Expanded Chatbot (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0E0E0E',
+        'on-background': '#E9E2D3',
+        'surface': '#171717',
+        'on-surface': '#E9E2D3',
+        'surface-raised': '#1F1F1F',
+        'on-surface-raised': '#E9E2D3',
+        'primary': '#E9E2D3',
+        'on-primary': '#0E0E0E',
+        'secondary': '#8F8B82',
+        'on-secondary': '#0E0E0E',
+        'outline': '#302E2B',
+        'error': '#D9625B',
+        'on-error': '#0E0E0E',
+        'success': '#7FB88A',
+        'on-success': '#0E0E0E',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '3px',
+        'md': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'section-lg': '96px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['48px', { lineHeight: '52px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'headline-sm': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    .film-grain {
+      background-image: radial-gradient(rgba(233, 226, 211, 0.05) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+    @keyframes chatvocate-blink {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; }
+    }
+    .sq-1 { animation: chatvocate-blink 1.2s infinite 0s; }
+    .sq-2 { animation: chatvocate-blink 1.2s infinite 0.2s; }
+    .sq-3 { animation: chatvocate-blink 1.2s infinite 0.4s; }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased">
+  <div class="min-h-[884px] p-2.5 flex flex-col film-grain" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Near Full-Screen Mobile Chatbot Panel -->
+    <div class="flex-1 bg-surface border border-primary/20 rounded-sm flex flex-col justify-between overflow-hidden">
+      <!-- Panel Header -->
+      <header class="px-4 py-3.5 border-b border-primary/15 bg-background flex items-center justify-between">
+        <span class="font-label text-label-md uppercase text-primary tracking-widest" data-design-text-token="label-md">CHATVOCATE AI</span>
+        <div class="flex items-center gap-3 text-secondary">
+          <a href="../chat-fullscreen-mobile/ChatFullscreenMobile.html" aria-label="Full screen chat" class="hover:text-primary">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>
+          </a>
+          <a href="../home-mobile/HomeMobile.html" aria-label="Close panel" class="hover:text-primary">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </a>
+        </div>
+      </header>
+
+      <!-- Messages -->
+      <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+        <div class="bg-surface-raised border border-primary/15 rounded-sm p-3.5 max-w-[92%] self-start">
+          <p class="font-body text-body-sm text-primary leading-relaxed" data-design-text-token="body-sm">
+            Hello! I am Chatvocate, your Indian Penal Code assistant. Ask me about IPC sections, legal terms, or legal provisions.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="border border-primary/20 px-2.5 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary text-left" data-design-text-token="label-sm">What is Section 302?</button>
+          <button type="button" class="border border-primary/20 px-2.5 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary text-left" data-design-text-token="label-sm">Explain the meaning of theft.</button>
+        </div>
+
+        <div class="bg-primary text-on-primary rounded-sm px-3.5 py-2.5 max-w-[85%] self-end">
+          <p class="font-body text-body-sm" data-design-text-token="body-sm">What is Section 302?</p>
+        </div>
+
+        <div class="flex flex-col gap-2 max-w-[94%] self-start">
+          <div class="bg-surface-raised border border-primary/15 rounded-sm p-3.5">
+            <p class="font-body text-body-sm text-primary leading-relaxed" data-design-text-token="body-sm">
+              Section 302 of the Indian Penal Code prescribes the punishment for murder: death, or imprisonment for life, and also liability to fine.
+            </p>
+          </div>
+          <span class="inline-flex items-center border border-primary/15 bg-background text-secondary px-2 py-1 rounded-sm font-label text-label-sm uppercase self-start" data-design-text-token="label-sm">
+            SEC. 302 · PAGE 120 · ipc_reference.pdf
+          </span>
+        </div>
+
+        <div class="inline-flex items-center gap-1.5 bg-surface-raised border border-primary/15 px-3 py-2.5 rounded-sm self-start" role="progressbar" aria-label="Loading">
+          <span class="w-1.5 h-1.5 bg-primary sq-1"></span>
+          <span class="w-1.5 h-1.5 bg-primary sq-2"></span>
+          <span class="w-1.5 h-1.5 bg-primary sq-3"></span>
+        </div>
+      </div>
+
+      <!-- Bottom Input -->
+      <div class="border-t border-primary/15 bg-background p-3 flex flex-col gap-2">
+        <a href="../login-mobile/LoginMobile.html" class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">
+          LOG IN TO SAVE CONVERSATIONS.
+        </a>
+        <form class="flex items-center gap-2" onsubmit="return false;">
+          <input type="text" placeholder="ASK ABOUT AN IPC SECTION..." class="flex-1 bg-surface border border-primary/15 rounded-sm px-3 py-2 font-label text-label-sm text-primary placeholder:text-secondary/60 focus:border-primary focus:outline-none focus:ring-0">
+          <button type="submit" disabled aria-label="Send" class="w-9 h-9 bg-primary text-on-primary rounded-sm inline-flex items-center justify-center opacity-35 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="square"></path></svg>
+          </button>
+        </form>
+        <p class="font-body text-body-sm text-secondary text-center" data-design-text-token="body-sm">
+          Educational information, not legal advice.
+        </p>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

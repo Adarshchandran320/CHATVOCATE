@@ -1,0 +1,165 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHATVOCATE — Signup (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0E0E0E',
+        'on-background': '#E9E2D3',
+        'surface': '#171717',
+        'on-surface': '#E9E2D3',
+        'surface-raised': '#1F1F1F',
+        'on-surface-raised': '#E9E2D3',
+        'primary': '#E9E2D3',
+        'on-primary': '#0E0E0E',
+        'secondary': '#8F8B82',
+        'on-secondary': '#0E0E0E',
+        'outline': '#302E2B',
+        'error': '#D9625B',
+        'on-error': '#0E0E0E',
+        'success': '#7FB88A',
+        'on-success': '#0E0E0E',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '3px',
+        'md': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'section-lg': '96px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['48px', { lineHeight: '52px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'headline-sm': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    .film-grain {
+      background-image: radial-gradient(rgba(233, 226, 211, 0.05) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between relative overflow-hidden film-grain" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Subtle Background Lady Justice -->
+    <div class="fixed inset-0 z-0 pointer-events-none opacity-15">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrD5_0u1S_O7Oj0Sdo4yfibvRlLlE6nPJHjuOjjYGT-tSZLS0wR4zJFs7kzBc9qjxxtFWkQpaOeT11R7WLobEVRMNQbHiJ32tcHrjUB5G0b_lxuuIMLZ6CQ1SAfU3oRMxtRVNP5A9uFsEpzBMpqjX9Ywqg1vi1C_9XNP3EXYJ70bUcfTvIzWSrInmEmPXmuEi_O78jkMoWsBZ5QwRJvJzjHLlKCBc15IQnbi5nJTv0uJh2QY57tFHLu8" alt class="w-full h-full object-cover object-top grayscale contrast-125">
+    </div>
+
+    <header class="relative z-10 px-5 h-14 border-b border-primary/15 flex items-center justify-between">
+      <a href="../home-mobile/HomeMobile.html" class="font-headline italic text-headline-sm text-primary" data-design-text-token="headline-sm">CHATVOCATE</a>
+      <a href="../home-mobile/HomeMobile.html" class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">BACK TO HOME</a>
+    </header>
+
+    <main class="relative z-10 flex-1 flex items-center justify-center px-5 py-8">
+      <div class="w-full bg-surface border border-primary/15 rounded-sm p-6 flex flex-col gap-5">
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">CREATE YOUR ACCOUNT</span>
+          <h1 class="font-display italic uppercase text-display-md-mobile text-primary" data-design-text-token="display-md-mobile">CREATE ACCOUNT</h1>
+        </div>
+
+        <form class="flex flex-col gap-4" onsubmit="return false;">
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">Full name</span>
+            <input type="text" placeholder="Rohan Kulkarni" class="w-full bg-background border border-primary/15 rounded-sm px-3 py-2.5 font-body text-body-md text-primary focus:border-primary focus:outline-none focus:ring-0">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">Email</span>
+            <input type="email" placeholder="you@domain.in" class="w-full bg-background border border-primary/15 rounded-sm px-3 py-2.5 font-body text-body-md text-primary focus:border-primary focus:outline-none focus:ring-0">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">Password</span>
+            <div class="relative flex items-center">
+              <input id="m-signup-pw" type="password" placeholder="Create password" class="w-full bg-background border border-primary/15 rounded-sm pl-3 pr-14 py-2.5 font-body text-body-md text-primary focus:border-primary focus:outline-none focus:ring-0">
+              <button type="button" onclick="var p=document.getElementById(&#39;m-signup-pw&#39;); p.type=p.type===&#39;password&#39;?&#39;text&#39;:&#39;password&#39;; this.textContent=p.type===&#39;password&#39;?&#39;SHOW&#39;:&#39;HIDE&#39;;" class="absolute right-3 font-label text-label-sm uppercase text-secondary">SHOW</button>
+            </div>
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">MIN 8 CHARS · 1 UPPERCASE · 1 NUMBER</span>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">Confirm password</span>
+            <div class="relative flex items-center">
+              <input id="m-signup-cpw" type="password" placeholder="Repeat password" class="w-full bg-background border border-primary/15 rounded-sm pl-3 pr-14 py-2.5 font-body text-body-md text-primary focus:border-primary focus:outline-none focus:ring-0">
+              <button type="button" onclick="var p=document.getElementById(&#39;m-signup-cpw&#39;); p.type=p.type===&#39;password&#39;?&#39;text&#39;:&#39;password&#39;; this.textContent=p.type===&#39;password&#39;?&#39;SHOW&#39;:&#39;HIDE&#39;;" class="absolute right-3 font-label text-label-sm uppercase text-secondary">SHOW</button>
+            </div>
+          </label>
+          <label class="inline-flex items-start gap-2.5 pt-1">
+            <input type="checkbox" class="mt-0.5 w-4 h-4 bg-background border border-primary/30 rounded-sm text-primary focus:ring-0">
+            <span class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">I agree to the Terms of Use and educational disclaimer.</span>
+          </label>
+          <button type="submit" class="w-full bg-primary text-on-primary py-3 rounded-sm font-label text-label-md uppercase" data-design-text-token="label-md">
+            CREATE ACCOUNT
+          </button>
+        </form>
+
+        <div class="border-t border-primary/15 pt-4 flex items-center justify-between">
+          <span class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">Already have an account?</span>
+          <a href="../login-mobile/LoginMobile.html" class="font-label text-label-sm uppercase text-primary underline underline-offset-4" data-design-text-token="label-sm">LOG IN</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="relative z-10 px-5 py-5 text-center bg-background">
+      <p class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">Educational assistant, not a lawyer.</p>
+    </footer>
+
+  </div>
+
+
+</body></html>
