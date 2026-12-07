@@ -1,0 +1,246 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHATVOCATE — Floating Chatbot States</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0E0E0E',
+        'on-background': '#E9E2D3',
+        'surface': '#171717',
+        'on-surface': '#E9E2D3',
+        'surface-raised': '#1F1F1F',
+        'on-surface-raised': '#E9E2D3',
+        'primary': '#E9E2D3',
+        'on-primary': '#0E0E0E',
+        'secondary': '#8F8B82',
+        'on-secondary': '#0E0E0E',
+        'outline': '#302E2B',
+        'error': '#D9625B',
+        'on-error': '#0E0E0E',
+        'success': '#7FB88A',
+        'on-success': '#0E0E0E',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '3px',
+        'md': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'section-lg': '96px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['48px', { lineHeight: '52px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'headline-sm': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    .film-grain {
+      background-image: radial-gradient(rgba(233, 226, 211, 0.05) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+    @keyframes chatvocate-blink {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; }
+    }
+    .sq-1 { animation: chatvocate-blink 1.2s infinite 0s; }
+    .sq-2 { animation: chatvocate-blink 1.2s infinite 0.2s; }
+    .sq-3 { animation: chatvocate-blink 1.2s infinite 0.4s; }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased">
+  <div class="min-h-[1024px] flex flex-col film-grain" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Context Bar -->
+    <header class="border-b border-primary/15">
+      <div class="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-between">
+        <a href="../home-desktop/HomeDesktop.html" class="font-headline italic text-headline-sm text-primary" data-design-text-token="headline-sm">CHATVOCATE</a>
+        <span class="font-label text-label-md uppercase text-secondary" data-design-text-token="label-md">WIDGET STATES · CLOSED &amp; EXPANDED</span>
+        <a href="../chat-fullscreen-desktop/ChatFullscreenDesktop.html" class="font-label text-label-md uppercase text-primary border border-primary/40 px-4 py-1.5 rounded-sm hover:border-primary" data-design-text-token="label-md">Open Full-Screen /chat</a>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-12 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+
+      <!-- Left Column: Closed State & Suggested Chips -->
+      <section class="lg:col-span-5 flex flex-col gap-10">
+        <div class="border-t border-primary/15 pt-6 flex flex-col gap-4">
+          <span class="font-label text-label-md uppercase text-secondary" data-design-text-token="label-md">01 · CLOSED STATE</span>
+          <h1 class="font-headline italic uppercase text-headline-lg text-primary" data-design-text-token="headline-lg">
+            FLOATING TRIGGER
+          </h1>
+          <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+            Fixed bottom-right circular trigger on #171717 surface with cream hairline border and monospace tooltip.
+          </p>
+          <div class="bg-surface border border-primary/15 p-8 flex items-center justify-end gap-4 rounded-sm">
+            <span class="bg-background border border-primary/20 px-3 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary" data-design-text-token="label-sm">
+              ASK CHATVOCATE
+            </span>
+            <button data-component-id="button-floating-chat" data-component-type="button" data-component-variant="icon" type="button" aria-label="Ask Chatvocate" class="inline-flex items-center justify-center w-12 h-12 bg-surface text-primary border border-primary/50 rounded-full">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                <path d="M4 5h16v11H8l-4 4V5z" stroke-linejoin="miter"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="border-t border-primary/15 pt-6 flex flex-col gap-4">
+          <span class="font-label text-label-md uppercase text-secondary" data-design-text-token="label-md">02 · SUGGESTED PROMPTS &amp; LOADING</span>
+          <p class="font-body text-body-md text-secondary" data-design-text-token="body-md">
+            Initial welcome state displays four outlined monospace prompt chips. Retrieval state uses three blinking squares.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button data-component-id="chip-suggestion" data-component-type="chip" data-component-variant="action" type="button" class="border border-primary/20 px-3 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary text-left" data-design-text-token="label-sm">What is Section 302?</button>
+            <button data-component-id="chip-suggestion" data-component-type="chip" data-component-variant="action" type="button" class="border border-primary/20 px-3 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary text-left" data-design-text-token="label-sm">Explain the meaning of theft.</button>
+            <button data-component-id="chip-suggestion" data-component-type="chip" data-component-variant="action" type="button" class="border border-primary/20 px-3 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary text-left" data-design-text-token="label-sm">What is the punishment for robbery?</button>
+            <button data-component-id="chip-suggestion-long" data-component-type="chip" data-component-variant="action" type="button" class="border border-primary/20 px-3 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary text-left" data-design-text-token="label-sm">Explain the difference between theft and robbery.</button>
+          </div>
+          <div class="pt-2">
+            <div role="progressbar" data-component-id="loading-squares" data-component-type="loading" data-component-variant="linear" aria-label="Retrieving IPC sections" class="inline-flex items-center gap-2 bg-surface-raised border border-primary/15 px-4 py-3 rounded-sm">
+              <span class="w-1.5 h-1.5 bg-primary sq-1"></span>
+              <span class="w-1.5 h-1.5 bg-primary sq-2"></span>
+              <span class="w-1.5 h-1.5 bg-primary sq-3"></span>
+              <span class="font-label text-label-sm uppercase text-secondary ml-2" data-design-text-token="label-sm">Retrieving IPC Sections</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Expanded 380x600 Panel -->
+      <section class="lg:col-span-7 flex justify-center lg:justify-end">
+        <div class="w-[380px] h-[600px] bg-surface border border-primary/20 rounded-sm flex flex-col justify-between overflow-hidden">
+          <!-- Panel Header -->
+          <div class="px-4 py-3 border-b border-primary/15 flex items-center justify-between bg-background">
+            <span class="font-label text-label-md uppercase text-primary tracking-widest" data-design-text-token="label-md">CHATVOCATE AI</span>
+            <div class="flex items-center gap-3 text-secondary">
+              <a href="../chat-fullscreen-desktop/ChatFullscreenDesktop.html" aria-label="Expand to full screen" class="hover:text-primary transition-colors duration-state-change">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>
+              </a>
+              <button type="button" aria-label="Minimize chat" class="hover:text-primary transition-colors duration-state-change">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M5 12h14"></path></svg>
+              </button>
+              <button type="button" aria-label="Close chat" class="hover:text-primary transition-colors duration-state-change">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Messages Area -->
+          <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+            <!-- Welcome Assistant Bubble -->
+            <div class="bg-surface-raised border border-primary/15 rounded-sm p-3.5 max-w-[90%] self-start">
+              <p class="font-body text-body-sm text-primary leading-relaxed" data-design-text-token="body-sm">
+                Hello! I am Chatvocate, your Indian Penal Code assistant. Ask me about IPC sections, legal terms, or legal provisions.
+              </p>
+            </div>
+
+            <!-- User Bubble -->
+            <div class="bg-primary text-on-primary rounded-sm px-3.5 py-2.5 max-w-[85%] self-end">
+              <p class="font-body text-body-sm" data-design-text-token="body-sm">
+                What is Section 302?
+              </p>
+            </div>
+
+            <!-- Assistant Answer Bubble + Source Chip -->
+            <div class="flex flex-col gap-2 max-w-[92%] self-start">
+              <div class="bg-surface-raised border border-primary/15 rounded-sm p-3.5">
+                <p class="font-body text-body-sm text-primary leading-relaxed" data-design-text-token="body-sm">
+                  Section 302 of the Indian Penal Code prescribes the punishment for murder. Whoever commits murder shall be punished with death, or imprisonment for life, and shall also be liable to fine.
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-1.5 border border-primary/15 bg-surface text-secondary px-2 py-1 rounded-sm font-label text-label-sm uppercase" data-design-text-token="label-sm">
+                  SEC. 302 · PAGE 120 · ipc_reference.pdf
+                </span>
+              </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div class="inline-flex items-center gap-1.5 bg-surface-raised border border-primary/15 px-3 py-2.5 rounded-sm self-start" role="progressbar" aria-label="Generating response">
+              <span class="w-1.5 h-1.5 bg-primary sq-1"></span>
+              <span class="w-1.5 h-1.5 bg-primary sq-2"></span>
+              <span class="w-1.5 h-1.5 bg-primary sq-3"></span>
+            </div>
+          </div>
+
+          <!-- Guest Notice + Input + Disclaimer -->
+          <div class="border-t border-primary/15 bg-background p-3 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <a href="../login-desktop/LoginDesktop.html" class="font-label text-label-sm uppercase text-secondary hover:text-primary" data-design-text-token="label-sm">
+                LOG IN TO SAVE CONVERSATIONS.
+              </a>
+            </div>
+            <form class="flex items-center gap-2">
+              <input type="text" placeholder="ASK ABOUT AN IPC SECTION..." class="flex-1 bg-surface border border-primary/15 rounded-sm px-3 py-2 font-label text-label-sm text-primary placeholder:text-secondary/60 focus:border-primary focus:outline-none focus:ring-0">
+              <button type="submit" disabled aria-label="Send message" class="w-9 h-9 bg-primary text-on-primary rounded-sm inline-flex items-center justify-center opacity-35 cursor-not-allowed shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="square"></path>
+                </svg>
+              </button>
+            </form>
+            <p class="font-body text-body-sm text-secondary text-center" data-design-text-token="body-sm">
+              Educational information, not legal advice.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>

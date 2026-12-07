@@ -1,0 +1,356 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHATVOCATE — Understand the Law</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0E0E0E',
+        'on-background': '#E9E2D3',
+        'surface': '#171717',
+        'on-surface': '#E9E2D3',
+        'surface-raised': '#1F1F1F',
+        'on-surface-raised': '#E9E2D3',
+        'primary': '#E9E2D3',
+        'on-primary': '#0E0E0E',
+        'secondary': '#8F8B82',
+        'on-secondary': '#0E0E0E',
+        'outline': '#302E2B',
+        'error': '#D9625B',
+        'on-error': '#0E0E0E',
+        'success': '#7FB88A',
+        'on-success': '#0E0E0E',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '3px',
+        'md': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'section-lg': '96px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['48px', { lineHeight: '52px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'headline-sm': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    .film-grain {
+      background-image: radial-gradient(rgba(233, 226, 211, 0.05) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased">
+  <div class="min-h-[1024px] flex flex-col relative film-grain pb-24" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sticky Minimal Navbar -->
+    <header class="sticky top-0 z-40 bg-background border-b border-primary/15">
+      <div class="max-w-[1280px] mx-auto px-page-margin h-16 flex items-center justify-between gap-4">
+        <a href="HomeDesktop.html" class="font-headline italic text-headline-sm text-primary tracking-tight shrink-0" data-design-text-token="headline-sm">
+          CHATVOCATE
+        </a>
+        <nav aria-label="Primary Navigation" class="flex items-center gap-8">
+          <a href="HomeDesktop.html" class="font-label text-label-md uppercase text-primary border-b border-primary pb-0.5" data-design-text-token="label-md">Home</a>
+          <a href="../about-desktop/AboutDesktop.html" class="font-label text-label-md uppercase text-secondary hover:text-primary transition-colors duration-state-change" data-design-text-token="label-md">About</a>
+          <a href="../contact-desktop/ContactDesktop.html" class="font-label text-label-md uppercase text-secondary hover:text-primary transition-colors duration-state-change" data-design-text-token="label-md">Contact</a>
+          <a href="../login-desktop/LoginDesktop.html" class="font-label text-label-md uppercase text-secondary hover:text-primary transition-colors duration-state-change" data-design-text-token="label-md">Login</a>
+        </nav>
+        <!-- COMPONENT: button-nav-cta -->
+        <a href="../chat-fullscreen-desktop/ChatFullscreenDesktop.html" data-component-id="button-nav-cta" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center bg-primary text-on-primary px-5 py-2 rounded-sm font-label text-label-md uppercase whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity duration-state-change">
+          <span data-design-text-token="label-md">Get Started</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- HERO SECTION -->
+      <section class="relative border-b border-primary/15 overflow-hidden">
+        <div class="max-w-[1280px] mx-auto px-page-margin pt-12 pb-20 grid grid-cols-12 gap-8 items-center relative">
+          <div class="col-span-12 lg:col-span-7 z-10 flex flex-col gap-6">
+            <p class="font-label text-label-md uppercase text-secondary tracking-widest" data-design-text-token="label-md">
+              AN AI ASSISTANT FOR THE INDIAN PENAL CODE
+            </p>
+            <h1 class="font-display italic uppercase text-display-lg text-primary text-balance" data-design-text-token="display-lg">
+              UNDERSTAND THE LAW. ASK WITH CONFIDENCE.
+            </h1>
+            <p class="font-body text-body-lg text-secondary max-w-xl text-pretty leading-relaxed" data-design-text-token="body-lg">
+              Explore the Indian Penal Code with an AI-powered legal assistant that helps you understand legal sections, terminology, and provisions through intelligent document-based retrieval.
+            </p>
+            <div class="flex flex-wrap items-center gap-4 pt-2">
+              <!-- COMPONENT: button-primary -->
+              <a href="../chat-fullscreen-desktop/ChatFullscreenDesktop.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center bg-primary text-on-primary px-6 py-3 rounded-sm font-label text-label-md uppercase hover:opacity-90 transition-opacity duration-state-change">
+                <span data-design-text-token="label-md">Start Exploring</span>
+              </a>
+              <!-- COMPONENT: button-secondary -->
+              <a href="../about-desktop/AboutDesktop.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center bg-transparent text-primary border border-primary/40 px-6 py-3 rounded-sm font-label text-label-md uppercase hover:border-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Learn More</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="col-span-12 lg:col-span-5 flex justify-end relative">
+            <div class="w-full max-w-md border border-primary/15 bg-background p-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAqy2AMNKHWCm1HTMxc7to80iGT3gkt_jy1qv0TwuNsEkRfIInyh2BDCmT6u_DyWA-dsLwEG6Io9Imgv8tFVnArHVRMH5GC2KdClh4q2zFlVenuVclMMeD30jCLmTtQswMr-RzgRRsaSZAYBXCbG6EkkO_QxnGMUyOqT4YPbY8xM8k1QY9_cqWTrBn7H4xgHMoPewgm6EuzRbowBHJlJtYb_773MPcXvXCjDX81g9iZLbZq0T2p-RPE" alt="Dithered monochrome statue of Lady Justice holding scales" class="w-full h-[460px] object-cover object-top grayscale contrast-125">
+            </div>
+          </div>
+
+          <div class="col-span-12 flex justify-end pt-4">
+            <span class="font-label text-label-sm uppercase text-secondary tracking-widest" data-design-text-token="label-sm">
+              INDIAN PENAL CODE · SOURCE-BASED
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTRO STATEMENT -->
+      <section class="border-b border-primary/15">
+        <div class="max-w-[1280px] mx-auto px-page-margin py-section">
+          <p class="font-label text-headline-md uppercase text-primary leading-relaxed indent-20 max-w-5xl text-pretty" data-design-text-token="headline-md">
+            STATUTORY LANGUAGE WAS WRITTEN FOR COURTS, NOT CITIZENS. CHATVOCATE READS THE INDIAN PENAL CODE DIRECTLY AND RETURNS CLEAR, SOURCE-CITED ANSWERS WITHOUT LEGAL JARGON OR GUESSWORK.
+          </p>
+        </div>
+        <div class="w-full border-t border-primary/15">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBVOFxPS3NvFiahFVa6uTpzXttH0IChz-H9iHNhWPMb0xmqcus40T2SIdHglL8oZsTlyw0ovJHHBfE_sBU3mtKyRCywRp19iY52rzPeT4BASuHADuFWUjT2hu6WVwasgSbm7k2yF2XurvftIL1nzVqjH2YXgpoSFlH6UUAfCtbjdZXOsGJH0bRRQnAT6hAmNfAiqkl1BuTnCqpIZGrGP1VTq5pPaw9AJkYRO9-kcuFWpxaN6QTW1czaus6p" alt="Dithered monochrome dust and particle divider" class="w-full h-36 object-cover grayscale contrast-125 opacity-80">
+        </div>
+      </section>
+
+      <!-- CAPABILITIES -->
+      <section class="border-b border-primary/15">
+        <div class="max-w-[1280px] mx-auto px-page-margin py-section-lg flex flex-col gap-12">
+          <div class="flex items-baseline justify-between">
+            <h2 class="font-display italic uppercase text-display-md text-primary" data-design-text-token="display-md">
+              CAPABILITIES
+            </h2>
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">
+              01 — 04
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 items-stretch">
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="border-t border-primary/15 pt-6 flex flex-col gap-3 h-full">
+              <header class="flex items-center justify-between">
+                <span class="font-label text-label-md text-secondary uppercase" data-design-text-token="label-md">01</span>
+                <svg class="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                  <path d="M12 3v18M3 12h18"></path>
+                </svg>
+              </header>
+              <h3 class="font-title text-title-md text-primary" data-design-text-token="title-md">AI-Powered Legal Assistance</h3>
+              <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+                Ask questions in plain language and receive structured explanations grounded in statutory text.
+              </p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="border-t border-primary/15 pt-6 flex flex-col gap-3 h-full">
+              <header class="flex items-center justify-between">
+                <span class="font-label text-label-md text-secondary uppercase" data-design-text-token="label-md">02</span>
+                <svg class="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path>
+                </svg>
+              </header>
+              <h3 class="font-title text-title-md text-primary" data-design-text-token="title-md">IPC Section Search</h3>
+              <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+                Locate specific sections, punishments, and statutory definitions across the Indian Penal Code.
+              </p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="border-t border-primary/15 pt-6 flex flex-col gap-3 h-full">
+              <header class="flex items-center justify-between">
+                <span class="font-label text-label-md text-secondary uppercase" data-design-text-token="label-md">03</span>
+                <svg class="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16"></rect><path d="M8 9h8M8 13h5"></path>
+                </svg>
+              </header>
+              <h3 class="font-title text-title-md text-primary" data-design-text-token="title-md">Context-Aware Answers</h3>
+              <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+                Follow-up questions preserve prior section context for nuanced comparisons such as theft versus robbery.
+              </p>
+            </article>
+
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="border-t border-primary/15 pt-6 flex flex-col gap-3 h-full">
+              <header class="flex items-center justify-between">
+                <span class="font-label text-label-md text-secondary uppercase" data-design-text-token="label-md">04</span>
+                <svg class="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                  <path d="M14 3H6v18h12V7l-4-4z"></path><path d="M14 3v4h4"></path>
+                </svg>
+              </header>
+              <h3 class="font-title text-title-md text-primary" data-design-text-token="title-md">Source-Based Responses</h3>
+              <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+                Every response cites the exact IPC section, page number, and archival document used to compose it.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW IT WORKS -->
+      <section class="border-b border-primary/15">
+        <div class="max-w-[1280px] mx-auto px-page-margin py-section-lg grid grid-cols-12 gap-10 items-center">
+          <div class="col-span-12 lg:col-span-9 flex flex-col gap-10">
+            <h2 class="font-display italic uppercase text-display-md text-primary" data-design-text-token="display-md">
+              HOW IT WORKS
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div class="border-t border-primary/15 pt-5 flex flex-col gap-2">
+                <span class="font-label text-label-md text-secondary" data-design-text-token="label-md">01</span>
+                <h3 class="font-label text-label-md uppercase text-primary whitespace-nowrap" data-design-text-token="label-md">Ask a question</h3>
+                <p class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">Enter a legal query or section number in natural language.</p>
+              </div>
+              <div class="border-t border-primary/15 pt-5 flex flex-col gap-2">
+                <span class="font-label text-label-md text-secondary" data-design-text-token="label-md">02</span>
+                <h3 class="font-label text-label-md uppercase text-primary whitespace-nowrap" data-design-text-token="label-md">Retrieve IPC sections</h3>
+                <p class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">We find the relevant IPC sections for your question.</p>
+              </div>
+              <div class="border-t border-primary/15 pt-5 flex flex-col gap-2">
+                <span class="font-label text-label-md text-secondary" data-design-text-token="label-md">03</span>
+                <h3 class="font-label text-label-md uppercase text-primary whitespace-nowrap" data-design-text-token="label-md">Generate AI answer</h3>
+                <p class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">You get a clear, plain-language explanation from the text.</p>
+              </div>
+              <div class="border-t border-primary/15 pt-5 flex flex-col gap-2">
+                <span class="font-label text-label-md text-secondary" data-design-text-token="label-md">04</span>
+                <h3 class="font-label text-label-md uppercase text-primary whitespace-nowrap" data-design-text-token="label-md">Display references</h3>
+                <p class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">Read the answer alongside verifiable section and page citations.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-12 lg:col-span-3 flex justify-center">
+            <div class="border border-primary/15 bg-background p-3 w-full max-w-xs">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBhayrmvkEnkE-SJwqs4oHeX8Vve1VrrhIb__POMl7kAPDmT96pfi6fe1HQpPp8Z14gVruMLtTfS-Wyb4ZM_xg09VIkfXw-vL6h0B7YCD2fdUSqKfxRxKQdmxLs4kIE1VtOGqWCJX3YArDA4ebnUNr03oempBbIcVcN4i0RoKabZIRG_X9Wt4TqTHTjH-MjLXwZ7uLv7AITBsqJWtz-B7TbWA4o4iGs3_-kDssESVQ06WVXD_yvAztFsw" alt="Dithered monochrome halftone eye" class="w-full aspect-square object-cover grayscale contrast-125">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABOUT TEASER -->
+      <section class="border-b border-primary/15">
+        <div class="max-w-[1280px] mx-auto px-page-margin py-section-lg grid grid-cols-12 gap-12 items-center">
+          <div class="col-span-12 md:col-span-6">
+            <div class="border border-primary/15 bg-background p-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQSj7Ut_OgU2X45G4ZYw0Y_N9clR0xPKE9SIGys3VIjWd4CBR88tzYbEAR18J-D87OhkOH_V1aFCvKtu8XuujGYlexFkxkE3qdYhtOfrx5B5_iIoofWQsnO-qo8Da6Dz43bBdMBcqK-N9ZIyvA3PKclFmH4Tc1VviXeFcC9yEAblUb6e-jEuSxubnVeyAAQgWAVxhkquUGrJGdy1m-CRlrGA7Ux3qG2bUffyYmZxHTGvpFudarKQWXEA" alt="Grainy monochrome glowing hands" class="w-full h-80 object-cover grayscale contrast-125">
+            </div>
+          </div>
+          <div class="col-span-12 md:col-span-6 flex flex-col gap-6">
+            <span class="font-label text-label-md uppercase text-secondary" data-design-text-token="label-md">ABOUT CHATVOCATE</span>
+            <h2 class="font-headline italic uppercase text-headline-lg text-primary" data-design-text-token="headline-lg">
+              BUILT FOR CLARITY, VERIFIABILITY, AND PUBLIC ACCESS.
+            </h2>
+            <p class="font-body text-body-lg text-secondary leading-relaxed text-pretty" data-design-text-token="body-lg">
+              Chatvocate reads directly from the Indian Penal Code so students, researchers, and citizens can understand legal provisions with clear, verifiable sources.
+            </p>
+            <div>
+              <a href="../about-desktop/AboutDesktop.html" class="font-label text-label-md uppercase text-primary border-b border-primary/40 pb-1 hover:border-primary transition-colors duration-state-change" data-design-text-token="label-md">
+                READ MORE -&gt;
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINAL CTA -->
+      <section class="border-b border-primary/15">
+        <div class="max-w-[1280px] mx-auto px-page-margin py-section-lg flex flex-col items-center text-center gap-8">
+          <h2 class="font-display italic uppercase text-display-md text-primary max-w-3xl text-balance" data-design-text-token="display-md">
+            START EXPLORING THE INDIAN PENAL CODE.
+          </h2>
+          <a href="../chat-fullscreen-desktop/ChatFullscreenDesktop.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center bg-primary text-on-primary px-6 py-3 rounded-sm font-label text-label-md uppercase hover:opacity-90 transition-opacity duration-state-change">
+            <span data-design-text-token="label-md">Try Chatvocate</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-background">
+      <div class="max-w-[1280px] mx-auto px-page-margin py-12 flex flex-col gap-8">
+        <div class="flex flex-col md:flex-row justify-between gap-8 border-b border-primary/15 pb-8">
+          <div class="flex flex-col gap-2 max-w-sm">
+            <span class="font-headline italic text-headline-sm text-primary" data-design-text-token="headline-sm">CHATVOCATE</span>
+            <p class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">
+              An AI-powered legal reference assistant for the Indian Penal Code.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-8">
+            <a href="../about-desktop/AboutDesktop.html" class="font-label text-label-sm uppercase text-secondary hover:text-primary" data-design-text-token="label-sm">About</a>
+            <a href="../contact-desktop/ContactDesktop.html" class="font-label text-label-sm uppercase text-secondary hover:text-primary" data-design-text-token="label-sm">Contact</a>
+            <a href="#privacy" class="font-label text-label-sm uppercase text-secondary hover:text-primary" data-design-text-token="label-sm">Privacy Policy</a>
+            <a href="#terms" class="font-label text-label-sm uppercase text-secondary hover:text-primary" data-design-text-token="label-sm">Terms of Use</a>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <p class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">
+            Chatvocate is an educational legal information assistant, not a lawyer.
+          </p>
+          <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">
+            © 2026 CHATVOCATE
+          </span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Floating Chat Button (Closed State) -->
+    <a href="../chatbot-states-desktop/ChatbotStatesDesktop.html" data-component-id="button-floating-chat" data-component-type="button" data-component-variant="icon" aria-label="Ask Chatvocate" class="fixed bottom-8 right-8 z-50 inline-flex items-center justify-center w-12 h-12 bg-surface text-primary border border-primary/50 rounded-full hover:border-primary transition-colors duration-state-change">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+        <path d="M4 5h16v11H8l-4 4V5z" stroke-linejoin="miter"></path>
+      </svg>
+    </a>
+
+  </div>
+
+
+</body></html>

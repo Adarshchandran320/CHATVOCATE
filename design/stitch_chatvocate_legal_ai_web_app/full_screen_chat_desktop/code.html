@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHATVOCATE — Full-Screen Legal Chat</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0E0E0E',
+        'on-background': '#E9E2D3',
+        'surface': '#171717',
+        'on-surface': '#E9E2D3',
+        'surface-raised': '#1F1F1F',
+        'on-surface-raised': '#E9E2D3',
+        'primary': '#E9E2D3',
+        'on-primary': '#0E0E0E',
+        'secondary': '#8F8B82',
+        'on-secondary': '#0E0E0E',
+        'outline': '#302E2B',
+        'error': '#D9625B',
+        'on-error': '#0E0E0E',
+        'success': '#7FB88A',
+        'on-success': '#0E0E0E',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '3px',
+        'md': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'section-lg': '96px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['48px', { lineHeight: '52px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'headline-sm': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    .film-grain {
+      background-image: radial-gradient(rgba(233, 226, 211, 0.04) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased">
+  <div class="min-h-[1024px] flex film-grain" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Sidebar: Conversation Archive -->
+    <aside class="w-72 shrink-0 border-r border-primary/15 bg-background flex flex-col justify-between min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-16 px-5 border-b border-primary/15 flex items-center justify-between">
+          <a href="../home-desktop/HomeDesktop.html" class="font-headline italic text-headline-sm text-primary" data-design-text-token="headline-sm">CHATVOCATE</a>
+          <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">IPC</span>
+        </div>
+
+        <div class="p-4 border-b border-primary/15">
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-2 bg-transparent text-primary border border-primary/25 px-4 py-2.5 rounded-sm font-label text-label-md uppercase hover:border-primary transition-colors duration-state-change">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            <span data-design-text-token="label-md">New Conversation</span>
+          </button>
+        </div>
+
+        <div class="px-4 py-3">
+          <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">PREVIOUS CONVERSATIONS</span>
+        </div>
+
+        <nav aria-label="Conversation History" class="flex flex-col">
+          <!-- Active Conversation -->
+          <a href="#sec302" class="border-l-2 border-primary bg-surface-raised px-4 py-3 flex flex-col gap-1">
+            <span class="font-label text-label-md uppercase text-primary truncate" data-design-text-token="label-md">Section 302 · Murder</span>
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">07 Dec 2026</span>
+          </a>
+          <a href="#theft" class="border-l-2 border-transparent px-4 py-3 hover:bg-surface flex flex-col gap-1 transition-colors duration-state-change">
+            <span class="font-label text-label-md uppercase text-secondary truncate" data-design-text-token="label-md">Theft vs Robbery</span>
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">05 Dec 2026</span>
+          </a>
+          <a href="#defamation" class="border-l-2 border-transparent px-4 py-3 hover:bg-surface flex flex-col gap-1 transition-colors duration-state-change">
+            <span class="font-label text-label-md uppercase text-secondary truncate" data-design-text-token="label-md">Section 499 · Defamation</span>
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">02 Dec 2026</span>
+          </a>
+          <a href="#selfdefense" class="border-l-2 border-transparent px-4 py-3 hover:bg-surface flex flex-col gap-1 transition-colors duration-state-change">
+            <span class="font-label text-label-md uppercase text-secondary truncate" data-design-text-token="label-md">Right of Private Defence</span>
+            <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">28 Nov 2026</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-primary/15 flex items-center justify-between">
+        <a href="../about-desktop/AboutDesktop.html" class="font-label text-label-sm uppercase text-secondary hover:text-primary" data-design-text-token="label-sm">About</a>
+        <a href="../login-desktop/LoginDesktop.html" class="font-label text-label-sm uppercase text-secondary hover:text-primary" data-design-text-token="label-sm">Account</a>
+      </div>
+    </aside>
+
+    <!-- Main Editorial Reading Space -->
+    <main class="flex-1 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top Conversation Title Bar -->
+      <header class="h-16 border-b border-primary/15 px-8 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <h1 class="font-label text-label-lg uppercase text-primary" data-design-text-token="label-lg">
+            SECTION 302 · MURDER &amp; CULPABLE HOMICIDE
+          </h1>
+        </div>
+        <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">
+          INDIAN PENAL CODE · SOURCE-CITED
+        </span>
+      </header>
+
+      <!-- Centered Reading Column -->
+      <div class="flex-1 overflow-y-auto px-8 py-10">
+        <div class="max-w-[720px] mx-auto flex flex-col gap-8">
+
+          <!-- User Prompt -->
+          <div class="flex justify-end">
+            <div class="bg-primary text-on-primary rounded-sm px-5 py-3.5 max-w-lg">
+              <p class="font-body text-body-md" data-design-text-token="body-md">
+                What is Section 302 of the Indian Penal Code, and how does it relate to Section 300?
+              </p>
+            </div>
+          </div>
+
+          <!-- Assistant Response -->
+          <div class="flex flex-col gap-3">
+            <div class="bg-surface-raised border border-primary/15 rounded-sm p-6 flex flex-col gap-4">
+              <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">CHATVOCATE AI</span>
+              <p class="font-body text-body-lg text-primary leading-relaxed text-pretty" data-design-text-token="body-lg">
+                Section 302 of the Indian Penal Code sets out the punishment for murder. It provides that whoever commits murder shall be punished with death, or imprisonment for life, and shall also be liable to fine.
+              </p>
+              <p class="font-body text-body-lg text-primary leading-relaxed text-pretty" data-design-text-token="body-lg">
+                While Section 302 specifies the penalty, the substantive definition of murder is contained in Section 300, which distinguishes murder from culpable homicide not amounting to murder under Section 299 through four specific clauses of intent and knowledge, subject to five statutory exceptions.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-2 border border-primary/15 bg-surface text-secondary px-3 py-1 rounded-sm font-label text-label-sm uppercase" data-design-text-token="label-sm">
+                SEC. 302 · PAGE 120 · ipc_reference.pdf
+              </span>
+              <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-2 border border-primary/15 bg-surface text-secondary px-3 py-1 rounded-sm font-label text-label-sm uppercase" data-design-text-token="label-sm">
+                SEC. 300 · PAGE 118 · ipc_reference.pdf
+              </span>
+            </div>
+          </div>
+
+          <!-- Follow-up User Prompt -->
+          <div class="flex justify-end">
+            <div class="bg-primary text-on-primary rounded-sm px-5 py-3.5 max-w-lg">
+              <p class="font-body text-body-md" data-design-text-token="body-md">
+                Explain the difference between theft and robbery under the IPC.
+              </p>
+            </div>
+          </div>
+
+          <!-- Follow-up Assistant Response -->
+          <div class="flex flex-col gap-3">
+            <div class="bg-surface-raised border border-primary/15 rounded-sm p-6 flex flex-col gap-4">
+              <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">CHATVOCATE AI</span>
+              <p class="font-body text-body-lg text-primary leading-relaxed text-pretty" data-design-text-token="body-lg">
+                Under Section 378, theft is the dishonest moving of movable property out of the possession of any person without that person’s consent. Under Section 390, robbery is an aggravated form of either theft or extortion: theft becomes robbery when, in order to commit theft, carry away property, or attempt to do so, the offender voluntarily causes or attempts to cause death, hurt, or wrongful restraint, or fear of instant death, hurt, or wrongful restraint.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-2 border border-primary/15 bg-surface text-secondary px-3 py-1 rounded-sm font-label text-label-sm uppercase" data-design-text-token="label-sm">
+                SEC. 378 · PAGE 152 · ipc_reference.pdf
+              </span>
+              <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-2 border border-primary/15 bg-surface text-secondary px-3 py-1 rounded-sm font-label text-label-sm uppercase" data-design-text-token="label-sm">
+                SEC. 390 · PAGE 157 · ipc_reference.pdf
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Fixed Bottom Input Bar -->
+      <div class="border-t border-primary/15 bg-background px-8 py-5">
+        <div class="max-w-[720px] mx-auto flex flex-col gap-2">
+          <form class="flex items-center gap-3">
+            <input type="text" placeholder="ASK ABOUT AN IPC SECTION..." class="flex-1 bg-surface border border-primary/15 rounded-sm px-4 py-3 font-label text-label-md text-primary placeholder:text-secondary/60 focus:border-primary focus:outline-none focus:ring-0">
+            <button type="submit" aria-label="Send message" class="w-11 h-11 bg-primary text-on-primary rounded-sm inline-flex items-center justify-center hover:opacity-90 transition-opacity duration-state-change shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="square"></path>
+              </svg>
+            </button>
+          </form>
+          <p class="font-body text-body-sm text-secondary text-center" data-design-text-token="body-sm">
+            Chatvocate is an educational legal information assistant, not a lawyer.
+          </p>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>

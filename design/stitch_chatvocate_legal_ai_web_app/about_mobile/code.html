@@ -1,0 +1,193 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHATVOCATE — About (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0E0E0E',
+        'on-background': '#E9E2D3',
+        'surface': '#171717',
+        'on-surface': '#E9E2D3',
+        'surface-raised': '#1F1F1F',
+        'on-surface-raised': '#E9E2D3',
+        'primary': '#E9E2D3',
+        'on-primary': '#0E0E0E',
+        'secondary': '#8F8B82',
+        'on-secondary': '#0E0E0E',
+        'outline': '#302E2B',
+        'error': '#D9625B',
+        'on-error': '#0E0E0E',
+        'success': '#7FB88A',
+        'on-success': '#0E0E0E',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '3px',
+        'md': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'section-lg': '96px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '76px', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['48px', { lineHeight: '52px', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '32px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'headline-sm': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '500' }],
+        'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    .film-grain {
+      background-image: radial-gradient(rgba(233, 226, 211, 0.05) 1px, transparent 0);
+      background-size: 3px 3px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased">
+  <div class="min-h-[884px] flex flex-col relative film-grain" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <header class="sticky top-0 z-40 bg-background border-b border-primary/15">
+      <div class="px-5 h-14 flex items-center justify-between">
+        <a href="../home-mobile/HomeMobile.html" class="font-headline italic text-headline-sm text-primary" data-design-text-token="headline-sm">CHATVOCATE</a>
+        <a href="../home-mobile/HomeMobile.html" aria-label="Menu" class="p-2 -mr-2 text-primary">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M4 7h16M4 17h16"></path></svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <section class="border-b border-primary/15 px-5 py-10">
+        <span class="font-label text-label-sm uppercase text-secondary block mb-3" data-design-text-token="label-sm">ABOUT CHATVOCATE</span>
+        <h1 class="font-display italic uppercase text-display-lg-mobile text-primary text-balance" data-design-text-token="display-lg-mobile">
+          MAKING STATUTORY LAW LEGIBLE.
+        </h1>
+      </section>
+
+      <section class="border-b border-primary/15 px-5 py-8 flex flex-col gap-2">
+        <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">01</span>
+        <h2 class="font-headline italic uppercase text-headline-lg-mobile text-primary" data-design-text-token="headline-lg-mobile">MISSION</h2>
+        <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+          Lower the barrier to reading the Indian Penal Code with clear, source-cited explanations.
+        </p>
+      </section>
+
+      <section class="border-b border-primary/15 px-5 py-8 flex flex-col gap-2">
+        <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">02</span>
+        <h2 class="font-headline italic uppercase text-headline-lg-mobile text-primary" data-design-text-token="headline-lg-mobile">PROBLEM STATEMENT</h2>
+        <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+          Statutory language is dense and general-purpose chatbots often invent section numbers.
+        </p>
+      </section>
+
+      <section class="border-b border-primary/15 px-5 py-8 flex flex-col gap-3">
+        <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">03</span>
+        <h2 class="font-headline italic uppercase text-headline-lg-mobile text-primary" data-design-text-token="headline-lg-mobile">PROPOSED SOLUTION</h2>
+        <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+          Chatvocate searches the official IPC directly and bases every answer on exact sections and page citations.
+        </p>
+      </section>
+
+      <section class="border-b border-primary/15 px-5 py-8 flex flex-col gap-3">
+        <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">04</span>
+        <h2 class="font-headline italic uppercase text-headline-lg-mobile text-primary" data-design-text-token="headline-lg-mobile">MAIN FEATURES</h2>
+        <p class="font-body text-body-md text-secondary" data-design-text-token="body-md">
+          Source-cited answers, plain-language questions, saved history, and both quick and full-screen reading views.
+        </p>
+      </section>
+
+      <section class="border-b border-primary/15 px-5 py-8 flex flex-col gap-4">
+        <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">05</span>
+        <h2 class="font-headline italic uppercase text-headline-lg-mobile text-primary" data-design-text-token="headline-lg-mobile">HOW CHATVOCATE ANSWERS YOU</h2>
+        <div class="flex flex-col gap-2">
+          <div class="border border-primary/20 bg-surface px-3 py-2 font-label text-label-sm uppercase text-primary" data-design-text-token="label-sm">01 Ask a question</div>
+          <div class="border border-primary/20 bg-surface px-3 py-2 font-label text-label-sm uppercase text-primary" data-design-text-token="label-sm">02 We find the relevant IPC sections</div>
+          <div class="border border-primary/20 bg-surface px-3 py-2 font-label text-label-sm uppercase text-primary" data-design-text-token="label-sm">03 We write a clear summary</div>
+          <div class="border border-primary bg-primary text-on-primary px-3 py-2 font-label text-label-sm uppercase" data-design-text-token="label-sm">04 You get an answer with sources</div>
+        </div>
+      </section>
+
+      <section class="border-b border-primary/15 px-5 py-8 flex flex-col gap-2">
+        <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">06</span>
+        <h2 class="font-headline italic uppercase text-headline-lg-mobile text-primary" data-design-text-token="headline-lg-mobile">LIMITATIONS</h2>
+        <p class="font-body text-body-md text-secondary leading-relaxed" data-design-text-token="body-md">
+          Draws only from the Indian Penal Code text included in this assistant; does not track live court rulings or post-IPC amendments.
+        </p>
+      </section>
+
+      <section class="border-b border-primary/15 px-5 py-8">
+        <div class="border border-primary/30 bg-surface p-5 rounded-sm flex flex-col gap-3">
+          <span class="font-label text-label-sm uppercase text-secondary" data-design-text-token="label-sm">07 · LEGAL DISCLAIMER</span>
+          <p class="font-body text-body-md text-primary leading-relaxed" data-design-text-token="body-md">
+            Educational assistant only, not legal advice. Note: the IPC was replaced by the Bharatiya Nyaya Sanhita (BNS) from 1 July 2024.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="px-5 pt-8 pb-24 flex flex-col gap-4">
+      <span class="font-headline italic text-headline-sm text-primary" data-design-text-token="headline-sm">CHATVOCATE</span>
+      <p class="font-body text-body-sm text-secondary" data-design-text-token="body-sm">
+        Chatvocate is an educational legal information assistant, not a lawyer.
+      </p>
+    </footer>
+
+    <a href="../chatbot-expanded-mobile/ChatbotExpandedMobile.html" aria-label="Ask Chatvocate" class="fixed bottom-5 right-5 z-40 inline-flex items-center justify-center w-12 h-12 bg-surface text-primary border border-primary/50 rounded-full">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M4 5h16v11H8l-4 4V5z"></path></svg>
+    </a>
+
+  </div>
+
+
+</body></html>
