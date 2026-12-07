@@ -30,7 +30,7 @@ class IPCRetriever:
         self,
         vector_store: IPCVectorStore | None = None,
         embed_fn: Callable[[list[str]], list[list[float]]] | None = None,
-        relevance_threshold: float = 0.25,
+        relevance_threshold: float = 0.35,
     ):
         self.vector_store = vector_store or IPCVectorStore()
         self.embed_fn = embed_fn or embeddings_module.embed_texts

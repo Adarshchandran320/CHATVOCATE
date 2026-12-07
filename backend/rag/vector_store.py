@@ -20,6 +20,8 @@ class IPCVectorStore:
     @classmethod
     def reset_cache(cls):
         """Stop and clear cached Chroma clients (used by test teardown)."""
+        from chromadb.api.client import SharedSystemClient
+
         for client, _ in cls._instances.values():
             try:
                 system = getattr(client, '_system', None)
@@ -27,6 +29,10 @@ class IPCVectorStore:
                     system.stop()
             except Exception:
                 pass
+        try:
+            SharedSystemClient.clear_system_cache()
+        except Exception:
+            pass
         cls._instances.clear()
         gc.collect()
 

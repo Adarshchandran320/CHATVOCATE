@@ -14,18 +14,13 @@ from .retriever import IPCRetriever
 _OUT_OF_SCOPE_PATTERNS = [
     re.compile(r'\b(bns|bharatiya\s+nyaya\s+sanhita)\b', re.IGNORECASE),
     re.compile(r'\b(crpc|bnss|bsa|code\s+of\s+criminal\s+procedure)\b', re.IGNORECASE),
-    re.compile(r'\b(bail\s+procedure|procedure\s+for\s+bail)\b', re.IGNORECASE),
     re.compile(r'\b(supreme\s+court|high\s+court|case\s+law|landmark\s+judgment)\b', re.IGNORECASE),
     re.compile(r'\b(constitution|article\s+\d+)\b', re.IGNORECASE),
-    re.compile(
-        r'\b(give\s+me\s+legal\s+advice|legal\s+advice|should\s+i\s+plead|my\s+case|represent\s+me|will\s+i\s+go\s+to\s+jail)\b',
-        re.IGNORECASE,
-    ),
 ]
 
 
 def is_out_of_scope_query(query: str) -> bool:
-    """Return True if the question targets BNS, procedure, case law, or personal legal advice."""
+    """Return True only for explicit BNS, CrPC/BNSS, constitutional, or case-law queries."""
     text = (query or '').strip()
     return any(pattern.search(text) for pattern in _OUT_OF_SCOPE_PATTERNS)
 
@@ -59,7 +54,7 @@ class RAGPipeline:
         self,
         retriever: IPCRetriever | None = None,
         llm_client: LLMClient | None = None,
-        confidence_threshold: float = 0.25,
+        confidence_threshold: float = 0.35,
     ):
         self.retriever = retriever or IPCRetriever(relevance_threshold=confidence_threshold)
         self.llm_client = llm_client or OpenAILLMClient()

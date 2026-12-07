@@ -333,10 +333,26 @@ class IPCRealEmbeddingsIntegrationTests(TestCase):
 
     def test_real_embeddings_retrieval_for_example_questions(self):
         from django.conf import settings
+        from rag.document_loader import load_ipc_pdf
+        from rag.text_splitter import split_ipc_pages
 
         store = IPCVectorStore(persist_directory=settings.CHROMA_PERSIST_DIR)
         if store.count() == 0:
             call_command('ingest_ipc')
+        elif IPCSection.objects.count() == 0:
+            _, sections = split_ipc_pages(load_ipc_pdf(settings.IPC_PDF_PATH))
+            IPCSection.objects.bulk_create(
+                [
+                    IPCSection(
+                        section_number=s.section_number,
+                        title=s.title,
+                        full_text=s.full_text,
+                        page=s.page,
+                        document_name=s.filename,
+                    )
+                    for s in sections
+                ]
+            )
 
         retriever = IPCRetriever(vector_store=store)
         print('\n=== REAL EMBEDDINGS RETRIEVAL RESULTS ===')

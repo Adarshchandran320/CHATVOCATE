@@ -149,7 +149,7 @@ class ChatSingleTurnPipelineTests(APITestCase):
         self.assertIn('supplied IPC document does not contain', resp.data['answer'])
         self.assertEqual(len(fake_llm.calls), 0)
 
-    def test_out_of_scope_bns_crpc_and_advice_refuse_without_calling_llm(self):
+    def test_out_of_scope_bns_crpc_and_case_law_refuse_without_calling_llm(self):
         fake_retriever = FakeRetriever(passages=self.sample_passages)
         fake_llm = FakeLLMClient()
         pipeline = RAGPipeline(retriever=fake_retriever, llm_client=fake_llm)
@@ -157,8 +157,8 @@ class ChatSingleTurnPipelineTests(APITestCase):
         queries = [
             'What is the BNS equivalent of Section 302?',
             'What is the CrPC procedure for bail?',
+            'What does BNSS say about arrest?',
             'Tell me the Supreme Court case law on Section 302.',
-            'Should I plead guilty in my case? Give me legal advice.',
         ]
 
         with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
@@ -170,6 +170,22 @@ class ChatSingleTurnPipelineTests(APITestCase):
 
         self.assertEqual(len(fake_llm.calls), 0)
         self.assertEqual(len(fake_retriever.queries), 0)
+
+    def test_personal_phrasing_on_ipc_question_is_not_falsely_refused(self):
+        fake_retriever = FakeRetriever(passages=self.sample_passages)
+        fake_llm = FakeLLMClient(reply='Educational explanation of Section 302.')
+        pipeline = RAGPipeline(retriever=fake_retriever, llm_client=fake_llm)
+
+        with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
+            resp = self.client.post(
+                self.chat_url,
+                {'message': 'In my case study, what does Section 302 say?'},
+                format='json',
+            )
+
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(fake_llm.calls), 1)
+        self.assertEqual(len(fake_retriever.queries), 1)
 
     def test_provider_errors_return_clean_503_without_leaking_secrets(self):
         fake_retriever = FakeRetriever(passages=self.sample_passages)
@@ -246,11 +262,28 @@ class ChatLiveIntegrationTests(APITestCase):
     def test_live_single_turn_eight_questions(self):
         from django.conf import settings
         from django.core.management import call_command
+        from ipc.models import IPCSection
+        from rag.document_loader import load_ipc_pdf
+        from rag.text_splitter import split_ipc_pages
         from rag.vector_store import IPCVectorStore
 
         store = IPCVectorStore(persist_directory=settings.CHROMA_PERSIST_DIR)
         if store.count() == 0:
             call_command('ingest_ipc')
+        elif IPCSection.objects.count() == 0:
+            _, sections = split_ipc_pages(load_ipc_pdf(settings.IPC_PDF_PATH))
+            IPCSection.objects.bulk_create(
+                [
+                    IPCSection(
+                        section_number=s.section_number,
+                        title=s.title,
+                        full_text=s.full_text,
+                        page=s.page,
+                        document_name=s.filename,
+                    )
+                    for s in sections
+                ]
+            )
 
         pipeline = RAGPipeline()
         print('\n=== LIVE TICKET 3 EVALUATION ===')
