@@ -65,10 +65,16 @@ class IPCRetriever:
                 )
 
         # 2. Vector similarity search via ChromaDB.
-        if self.vector_store.count() > 0:
+        has_exact_match = any(r['match_type'] == 'exact' for r in results)
+        max_semantic_hits = 2 if has_exact_match else top_k
+
+        if self.vector_store.count() > 0 and max_semantic_hits > 0:
             query_vector = self.embed_fn([cleaned_query])[0]
             semantic_hits = self.vector_store.query(query_vector, top_k=top_k)
+            semantic_added = 0
             for hit in semantic_hits:
+                if semantic_added >= max_semantic_hits:
+                    break
                 if hit['score'] < self.relevance_threshold:
                     continue
                 key = (hit['section'], hit['text'][:120])
@@ -82,5 +88,6 @@ class IPCRetriever:
                     continue
                 seen_keys.add(key)
                 results.append(hit)
+                semantic_added += 1
 
         return results

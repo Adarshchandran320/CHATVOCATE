@@ -244,6 +244,50 @@ class IngestAndRetrieverTests(APITestCase):
             unrelated_results = retriever.retrieve('How do I bake sourdough bread?')
             self.assertEqual(unrelated_results, [])
 
+    def test_retriever_limits_extra_semantic_hits_to_two_when_exact_match_exists(self):
+        with patch('rag.embeddings.embed_texts', side_effect=fake_embed_texts):
+            call_command(
+                'ingest_ipc',
+                pdf=str(self.pdf_path),
+                chroma_dir=str(self.chroma_dir),
+                stdout=StringIO(),
+            )
+
+            retriever = IPCRetriever(
+                vector_store=IPCVectorStore(persist_directory=self.chroma_dir),
+                embed_fn=fake_embed_texts,
+                relevance_threshold=0.0,
+            )
+
+            results = retriever.retrieve('What is Section 302?', top_k=5)
+            exact_hits = [r for r in results if r['match_type'] == 'exact']
+            semantic_hits = [r for r in results if r['match_type'] == 'semantic']
+            self.assertEqual(len(exact_hits), 1)
+            self.assertEqual(exact_hits[0]['section'], '302')
+            self.assertLessEqual(len(semantic_hits), 2)
+
+    def test_eval_retrieval_command_prints_ranges_and_summary(self):
+        out = StringIO()
+        with patch('rag.embeddings.embed_texts', side_effect=fake_embed_texts):
+            call_command(
+                'ingest_ipc',
+                pdf=str(self.pdf_path),
+                chroma_dir=str(self.chroma_dir),
+                stdout=StringIO(),
+            )
+            call_command(
+                'eval_retrieval',
+                chroma_dir=str(self.chroma_dir),
+                stdout=out,
+            )
+
+        output = out.getvalue()
+        self.assertIn('=== IN-SCOPE QUESTIONS ===', output)
+        self.assertIn('=== OUT-OF-SCOPE QUESTIONS ===', output)
+        self.assertIn('In-scope top semantic score range:', output)
+        self.assertIn('Out-of-scope top semantic score range:', output)
+        self.assertIn('Section 378 in theft top hits:', output)
+
     def test_ipc_sections_api_list_lookup_and_detail(self):
         with patch('rag.embeddings.embed_texts', side_effect=fake_embed_texts):
             call_command(
