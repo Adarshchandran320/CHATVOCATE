@@ -179,6 +179,15 @@ class RAGPipeline:
         message: str,
         history: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
+        result, _ = self.run_with_trace(message, history=history)
+        return result
+
+    def run_with_trace(
+        self,
+        message: str,
+        history: list[dict[str, str]] | None = None,
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Execute RAG pipeline and return both public result and retrieval trace."""
         cleaned = (message or '').strip()
         if not cleaned:
             raise ValueError('Message cannot be empty.')
@@ -186,11 +195,18 @@ class RAGPipeline:
             raise ValueError('Message cannot exceed 1000 characters.')
 
         if is_out_of_scope_query(cleaned):
-            return {
-                'answer': OUT_OF_SCOPE_REFUSAL,
-                'sources': [],
-                'conversation_id': None,
-            }
+            return (
+                {
+                    'answer': OUT_OF_SCOPE_REFUSAL,
+                    'sources': [],
+                    'conversation_id': None,
+                },
+                {
+                    'retrieval_query': cleaned,
+                    'out_of_scope_skipped': True,
+                    'retrieved_passages': [],
+                },
+            )
 
         recent_history = [
             {'role': str(item.get('role')).strip().lower(), 'content': str(item.get('content')).strip()}
@@ -207,11 +223,18 @@ class RAGPipeline:
             if rewritten:
                 retrieval_query = rewritten
             if is_out_of_scope_query(retrieval_query):
-                return {
-                    'answer': OUT_OF_SCOPE_REFUSAL,
-                    'sources': [],
-                    'conversation_id': None,
-                }
+                return (
+                    {
+                        'answer': OUT_OF_SCOPE_REFUSAL,
+                        'sources': [],
+                        'conversation_id': None,
+                    },
+                    {
+                        'retrieval_query': retrieval_query,
+                        'out_of_scope_skipped': True,
+                        'retrieved_passages': [],
+                    },
+                )
 
         try:
             passages = self.retriever.retrieve(retrieval_query, top_k=5)
@@ -224,11 +247,18 @@ class RAGPipeline:
             p for p in passages if float(p.get('score', 0.0)) >= self.confidence_threshold
         ]
         if not confident_passages:
-            return {
-                'answer': INSUFFICIENT_CONTEXT_REFUSAL,
-                'sources': [],
-                'conversation_id': None,
-            }
+            return (
+                {
+                    'answer': INSUFFICIENT_CONTEXT_REFUSAL,
+                    'sources': [],
+                    'conversation_id': None,
+                },
+                {
+                    'retrieval_query': retrieval_query,
+                    'out_of_scope_skipped': False,
+                    'retrieved_passages': [],
+                },
+            )
 
         prompt_messages = build_chat_messages(
             cleaned,
@@ -238,8 +268,15 @@ class RAGPipeline:
         answer, cited_sections = self._generate_answer_with_retry(prompt_messages)
         sources = select_sources(confident_passages, cited_sections, answer)
 
-        return {
-            'answer': answer,
-            'sources': sources,
-            'conversation_id': None,
-        }
+        return (
+            {
+                'answer': answer,
+                'sources': sources,
+                'conversation_id': None,
+            },
+            {
+                'retrieval_query': retrieval_query,
+                'out_of_scope_skipped': False,
+                'retrieved_passages': confident_passages,
+            },
+        )
