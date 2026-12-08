@@ -1,6 +1,9 @@
 export default function FeatureCard({ number, title, description, icon }) {
   return (
-    <article className="border-t border-primary/15 pt-4 md:pt-6 flex flex-col gap-2 md:gap-3 h-full">
+    <article
+      data-feature-card="true"
+      className="border-t border-primary/15 pt-4 md:pt-6 flex flex-col gap-2 md:gap-3 h-full"
+    >
       <header className="flex items-center justify-between">
         <span className="font-label text-label-sm md:text-label-md text-secondary uppercase">
           {number}
