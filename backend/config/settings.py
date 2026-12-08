@@ -151,6 +151,31 @@ MAILERS = {
 }
 
 
+# Proxy, Request Size & Rate-Limit Cache Configuration
+
+# Trust X-Forwarded-For only when deployed behind a reverse proxy you control.
+TRUST_PROXY = os.getenv('TRUST_PROXY', 'False').strip().lower() in ('1', 'true', 'yes')
+
+# Cap raw JSON request body size cleanly (chat messages max 1000 chars + <= 6 history turns).
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv('DATA_UPLOAD_MAX_MEMORY_SIZE', 32768))
+
+CHAT_GUEST_THROTTLE_RATE = os.getenv('CHAT_GUEST_THROTTLE_RATE', '20/hour')
+CHAT_USER_THROTTLE_RATE = os.getenv('CHAT_USER_THROTTLE_RATE', '100/hour')
+SIGNUP_THROTTLE_RATE = os.getenv('SIGNUP_THROTTLE_RATE', '10/hour')
+LOGIN_THROTTLE_RATE = os.getenv('LOGIN_THROTTLE_RATE', '20/hour')
+
+# DatabaseCache is used instead of LocMemCache so throttle counters survive across
+# multiple Gunicorn/uWSGI worker processes without requiring Redis (LocMemCache is
+# per-process only and is unsuitable beyond single-process development).
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache_table',
+    }
+}
+
+TEST_RUNNER = 'config.test_runner.CacheTableTestRunner'
+
 # Authentication & API Configuration
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -168,6 +193,13 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    'EXCEPTION_HANDLER': 'config.exceptions.custom_exception_handler',
+    'DEFAULT_THROTTLE_RATES': {
+        'chat_guest': CHAT_GUEST_THROTTLE_RATE,
+        'chat_user': CHAT_USER_THROTTLE_RATE,
+        'signup': SIGNUP_THROTTLE_RATE,
+        'login': LOGIN_THROTTLE_RATE,
+    },
 }
 
 SIMPLE_JWT = {

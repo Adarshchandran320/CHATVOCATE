@@ -182,10 +182,13 @@ def split_ipc_pages(
                 filename=current_filename,
             )
         )
-        prefix = f'Section {current_sec}. {current_title} — '
+        prefix_re = re.compile(rf'^Section\s+{re.escape(current_sec)}\.', re.IGNORECASE)
         sub_chunks = _split_with_overlap(full_text, max_chunk_chars, chunk_overlap)
         for c_idx, piece in enumerate(sub_chunks):
-            chunk_text = piece if c_idx == 0 else f'{prefix}{piece}'
+            if prefix_re.match(piece.lstrip()):
+                chunk_text = piece
+            else:
+                chunk_text = f'Section {current_sec}. {current_title}. {piece}'
             chunks.append(
                 TextChunk(
                     chunk_id=f'{current_filename}::sec_{current_sec}::p{current_start_page}::c{c_idx}',

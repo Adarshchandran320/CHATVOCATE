@@ -12,7 +12,7 @@ from .prompts import (
     build_chat_messages,
     build_rewrite_messages,
 )
-from .retriever import IPCRetriever
+from .retriever import IPCRetriever, extract_section_numbers
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +93,52 @@ def deduplicate_sources(passages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sources
 
 
+def parse_expansion_queries(raw_text: str, max_items: int = 3) -> list[str]:
+    """Parse up to 3 semicolon- or newline-separated legal expansion phrasings."""
+    text = (raw_text or '').strip().strip('"\'`')
+    if not text or text.upper() == 'NONE':
+        return []
+    parts = re.split(r'[;\n]+', text)
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for part in parts:
+        item = re.sub(r'^(?:\d+[\.\)]\s*|[-*]\s*)', '', part).strip().strip('"\'')
+        if not item or item.upper() == 'NONE':
+            continue
+        key = item.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(item)
+        if len(cleaned) >= max_items:
+            break
+    return cleaned
+
+
+def merge_passages_by_best_score(
+    passage_lists: list[list[dict[str, Any]]],
+    top_k: int = 8,
+) -> list[dict[str, Any]]:
+    """Merge multi-query hits by chunk, keeping the highest score per chunk."""
+    best_by_key: dict[tuple[str, int, str], dict[str, Any]] = {}
+    for passages in passage_lists:
+        for passage in passages:
+            sec = str(passage.get('section') or '').strip()
+            page = int(passage.get('page') or 0)
+            snippet = (passage.get('text') or '').strip()[:120]
+            key = (sec, page, snippet)
+            score = float(passage.get('score', 0.0))
+            existing = best_by_key.get(key)
+            if existing is None or score > float(existing.get('score', 0.0)):
+                best_by_key[key] = passage
+
+    merged = sorted(
+        best_by_key.values(),
+        key=lambda p: (1 if p.get('match_type') == 'exact' else 0, float(p.get('score', 0.0))),
+        reverse=True,
+    )
+    return merged[:top_k]
+
+
 def select_sources(
     confident_passages: list[dict[str, Any]],
     cited_sections: list[str] | None,
@@ -133,10 +179,12 @@ class RAGPipeline:
         retriever: IPCRetriever | None = None,
         llm_client: LLMClient | None = None,
         confidence_threshold: float = 0.35,
+        top_k: int = 8,
     ):
         self.retriever = retriever or IPCRetriever(relevance_threshold=confidence_threshold)
         self.llm_client = llm_client or OpenAILLMClient()
         self.confidence_threshold = confidence_threshold
+        self.top_k = top_k
 
     def _generate_answer_with_retry(
         self,
@@ -179,6 +227,15 @@ class RAGPipeline:
         message: str,
         history: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
+        result, _ = self.run_with_trace(message, history=history)
+        return result
+
+    def run_with_trace(
+        self,
+        message: str,
+        history: list[dict[str, str]] | None = None,
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Execute RAG pipeline and return both public result and retrieval trace."""
         cleaned = (message or '').strip()
         if not cleaned:
             raise ValueError('Message cannot be empty.')
@@ -186,11 +243,18 @@ class RAGPipeline:
             raise ValueError('Message cannot exceed 1000 characters.')
 
         if is_out_of_scope_query(cleaned):
-            return {
-                'answer': OUT_OF_SCOPE_REFUSAL,
-                'sources': [],
-                'conversation_id': None,
-            }
+            return (
+                {
+                    'answer': OUT_OF_SCOPE_REFUSAL,
+                    'sources': [],
+                    'conversation_id': None,
+                },
+                {
+                    'retrieval_query': cleaned,
+                    'out_of_scope_skipped': True,
+                    'retrieved_passages': [],
+                },
+            )
 
         recent_history = [
             {'role': str(item.get('role')).strip().lower(), 'content': str(item.get('content')).strip()}
@@ -200,35 +264,61 @@ class RAGPipeline:
             and str(item.get('content') or '').strip()
         ]
 
-        retrieval_query = cleaned
-        if recent_history:
+        retrieval_queries = [cleaned]
+        expansions: list[str] = []
+        if not extract_section_numbers(cleaned):
             rewrite_messages = build_rewrite_messages(cleaned, recent_history)
-            rewritten = (self.llm_client.generate(rewrite_messages) or '').strip()
-            if rewritten:
-                retrieval_query = rewritten
-            if is_out_of_scope_query(retrieval_query):
-                return {
-                    'answer': OUT_OF_SCOPE_REFUSAL,
-                    'sources': [],
-                    'conversation_id': None,
-                }
+            raw_expansion = (self.llm_client.generate(rewrite_messages) or '').strip()
+            expansions = parse_expansion_queries(raw_expansion, max_items=3)
+            if any(is_out_of_scope_query(exp) for exp in expansions):
+                return (
+                    {
+                        'answer': OUT_OF_SCOPE_REFUSAL,
+                        'sources': [],
+                        'conversation_id': None,
+                    },
+                    {
+                        'retrieval_query': '; '.join(expansions),
+                        'retrieval_queries': retrieval_queries,
+                        'out_of_scope_skipped': True,
+                        'retrieved_passages': [],
+                    },
+                )
+            for exp in expansions:
+                if exp.lower() != cleaned.lower():
+                    retrieval_queries.append(exp)
 
         try:
-            passages = self.retriever.retrieve(retrieval_query, top_k=5)
+            if hasattr(self.retriever, 'retrieve_many'):
+                passage_lists = self.retriever.retrieve_many(retrieval_queries, top_k=self.top_k)
+            else:
+                passage_lists = [
+                    self.retriever.retrieve(q, top_k=self.top_k)
+                    for q in retrieval_queries
+                ]
         except LLMProviderError:
             raise
         except (OpenAIError, RuntimeError, OSError) as exc:
             raise LLMProviderError('Retrieval service failed.') from exc
 
+        merged_passages = merge_passages_by_best_score(passage_lists, top_k=self.top_k)
         confident_passages = [
-            p for p in passages if float(p.get('score', 0.0)) >= self.confidence_threshold
+            p for p in merged_passages if float(p.get('score', 0.0)) >= self.confidence_threshold
         ]
         if not confident_passages:
-            return {
-                'answer': INSUFFICIENT_CONTEXT_REFUSAL,
-                'sources': [],
-                'conversation_id': None,
-            }
+            return (
+                {
+                    'answer': INSUFFICIENT_CONTEXT_REFUSAL,
+                    'sources': [],
+                    'conversation_id': None,
+                },
+                {
+                    'retrieval_query': '; '.join(retrieval_queries),
+                    'retrieval_queries': retrieval_queries,
+                    'out_of_scope_skipped': False,
+                    'retrieved_passages': [],
+                },
+            )
 
         prompt_messages = build_chat_messages(
             cleaned,
@@ -238,8 +328,16 @@ class RAGPipeline:
         answer, cited_sections = self._generate_answer_with_retry(prompt_messages)
         sources = select_sources(confident_passages, cited_sections, answer)
 
-        return {
-            'answer': answer,
-            'sources': sources,
-            'conversation_id': None,
-        }
+        return (
+            {
+                'answer': answer,
+                'sources': sources,
+                'conversation_id': None,
+            },
+            {
+                'retrieval_query': '; '.join(retrieval_queries),
+                'retrieval_queries': retrieval_queries,
+                'out_of_scope_skipped': False,
+                'retrieved_passages': confident_passages,
+            },
+        )

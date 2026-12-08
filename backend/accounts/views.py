@@ -3,6 +3,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from config.throttling import LoginRateThrottle, SignupRateThrottle
+
 from .serializers import (
     LoginSerializer,
     LogoutSerializer,
@@ -16,6 +18,7 @@ class SignupView(APIView):
     """Register a new user and return JWT tokens immediately."""
 
     permission_classes = (AllowAny,)
+    throttle_classes = (SignupRateThrottle,)
 
     def post(self, request):
         serializer = SignupSerializer(data=request.data)
@@ -35,6 +38,7 @@ class LoginView(APIView):
     """Authenticate an existing user by email and password."""
 
     permission_classes = (AllowAny,)
+    throttle_classes = (LoginRateThrottle,)
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={'request': request})

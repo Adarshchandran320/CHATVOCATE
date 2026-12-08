@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import tempfile
 import unittest
@@ -7,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pymupdf
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
@@ -138,6 +139,7 @@ class DocumentLoaderAndSplitterTests(TestCase):
         for chunk in sec_302_chunks:
             self.assertEqual(chunk.page, 72)
             self.assertEqual(chunk.filename, 'ipc.pdf')
+            self.assertTrue(chunk.text.startswith('Section 302. Punishment for murder.'))
         self.assertGreaterEqual(len(fallback_chunks), 1)
         self.assertTrue(any('99' in msg for msg in cm.output))
         self.assertEqual(len(sections), 1)
@@ -312,6 +314,100 @@ class IngestAndRetrieverTests(APITestCase):
         self.assertEqual(resp_detail.status_code, status.HTTP_200_OK)
         self.assertEqual(resp_detail.data['section_number'], '302')
         self.assertEqual(resp_detail.data['title'], 'Punishment for murder')
+
+    def test_run_golden_evaluates_recall_and_refusals_and_exits_nonzero_on_failure(self):
+        from django.conf import settings
+        from rag.prompts import INSUFFICIENT_CONTEXT_REFUSAL
+        from rag.rag_pipeline import RAGPipeline
+
+        golden_file = settings.BASE_DIR / 'rag' / 'eval' / 'golden_questions.json'
+        golden_data = json.loads(golden_file.read_text(encoding='utf-8'))
+        self.assertGreaterEqual(len(golden_data), 25)
+
+        class _FakeLLM:
+            def __init__(self, reply_fn):
+                self.reply_fn = reply_fn
+
+            def generate(self, messages, model=None):
+                return self.reply_fn(messages)
+
+        class _FakeRetriever:
+            def __init__(self, mapping):
+                self.mapping = mapping
+
+            def retrieve(self, query, top_k=5):
+                return list(self.mapping.get(query, []))
+
+        with patch('rag.embeddings.embed_texts', side_effect=fake_embed_texts):
+            call_command(
+                'ingest_ipc',
+                pdf=str(self.pdf_path),
+                chroma_dir=str(self.chroma_dir),
+                stdout=StringIO(),
+            )
+
+        sample_golden = Path(self.tmpdir.name) / 'sample_golden.json'
+        sample_golden.write_text(
+            json.dumps([
+                {'question': 'Q1', 'expected_sections': ['302']},
+                {'question': 'Q2', 'expected': 'refusal'},
+            ]),
+            encoding='utf-8',
+        )
+
+        # 1. Passing case: 100% recall + refusal matches
+        passing_pipeline = RAGPipeline(
+            retriever=_FakeRetriever({
+                'Q1': [{'section': '302', 'page': 72, 'score': 1.0, 'document': 'ipc.pdf', 'text': 'Murder.'}],
+                'Q2': [],
+            }),
+            llm_client=_FakeLLM(lambda _m: json.dumps({'answer': 'Section 302...', 'cited_sections': ['302']})),
+        )
+        out_ok = StringIO()
+        with patch('ipc.management.commands.run_golden.Command._build_pipeline', return_value=passing_pipeline):
+            call_command(
+                'run_golden',
+                file=str(sample_golden),
+                chroma_dir=str(self.chroma_dir),
+                stdout=out_ok,
+            )
+        self.assertIn('[PASS] Q1', out_ok.getvalue())
+        self.assertIn('[PASS] Q2', out_ok.getvalue())
+        self.assertIn('In-scope top-5 recall (full): 1/1 (100.0%', out_ok.getvalue())
+
+        # 2. Refusal leak fails nonzero even when recall is 100%
+        leak_pipeline = RAGPipeline(
+            retriever=_FakeRetriever({
+                'Q1': [{'section': '302', 'page': 72, 'score': 1.0, 'document': 'ipc.pdf', 'text': 'Murder.'}],
+                'Q2': [{'section': '50', 'page': 21, 'score': 0.4, 'document': 'ipc.pdf', 'text': 'Section.'}],
+            }),
+            llm_client=_FakeLLM(lambda _m: json.dumps({'answer': 'Leaked answer.', 'cited_sections': ['50']})),
+        )
+        with patch('ipc.management.commands.run_golden.Command._build_pipeline', return_value=leak_pipeline):
+            with self.assertRaises(CommandError):
+                call_command(
+                    'run_golden',
+                    file=str(sample_golden),
+                    chroma_dir=str(self.chroma_dir),
+                    stdout=StringIO(),
+                )
+
+        # 3. Recall below 90% fails nonzero
+        low_recall_pipeline = RAGPipeline(
+            retriever=_FakeRetriever({
+                'Q1': [{'section': '999', 'page': 1, 'score': 0.8, 'document': 'ipc.pdf', 'text': 'Wrong.'}],
+                'Q2': [],
+            }),
+            llm_client=_FakeLLM(lambda _m: json.dumps({'answer': INSUFFICIENT_CONTEXT_REFUSAL, 'cited_sections': []})),
+        )
+        with patch('ipc.management.commands.run_golden.Command._build_pipeline', return_value=low_recall_pipeline):
+            with self.assertRaises(CommandError):
+                call_command(
+                    'run_golden',
+                    file=str(sample_golden),
+                    chroma_dir=str(self.chroma_dir),
+                    stdout=StringIO(),
+                )
 
 
 @unittest.skipUnless(
