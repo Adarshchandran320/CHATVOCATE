@@ -36,21 +36,37 @@ class OpenAILLMClient:
         )
         self.timeout = timeout
 
-    def generate(self, messages: list[dict[str, str]], model: str | None = None) -> str:
+    def generate(
+        self,
+        messages: list[dict[str, str]],
+        model: str | None = None,
+        response_format: dict[str, str] | None = None,
+    ) -> str:
         if not self.api_key:
             raise LLMProviderError('Language model service is not configured.')
 
         target_model = model or self.default_model
         client = OpenAI(api_key=self.api_key, timeout=self.timeout)
+        kwargs: dict[str, object] = {
+            'model': target_model,
+            'messages': messages,
+            'temperature': 0.1,
+        }
+        if response_format is not None:
+            kwargs['response_format'] = response_format
         try:
-            response = client.chat.completions.create(
-                model=target_model,
-                messages=messages,
-                temperature=0.1,
-            )
+            response = client.chat.completions.create(**kwargs)
             content = response.choices[0].message.content if response.choices else ''
             if not content or not content.strip():
                 raise LLMProviderError('Language model returned an empty response.')
             return content.strip()
         except (APITimeoutError, AuthenticationError, RateLimitError, APIConnectionError, APIError) as exc:
             raise LLMProviderError('Language model request failed.') from exc
+
+    def generate_json(self, messages: list[dict[str, str]], model: str | None = None) -> str:
+        """Generate a strict JSON object completion when supported by the OpenAI model."""
+        return self.generate(
+            messages,
+            model=model,
+            response_format={'type': 'json_object'},
+        )
