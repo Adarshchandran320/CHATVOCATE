@@ -52,7 +52,7 @@
   - [x] `python manage.py ingest_ipc` populates `IPCSection` and ChromaDB with `section`, `page`, and `filename` on every chunk; re-running produces no duplicate vectors (`545` SQLite rows, `624` Chroma chunks across two runs).
   - [x] Pages without headings fall back cleanly to fixed overlapping windows while preserving page & filename metadata and logging a warning.
   - [x] `GET /api/ipc/sections/?section=302` and `GET /api/ipc/sections/{id}/` return exact section records.
-  - [ ] Standalone live-embeddings retrieval test (`IPCRealEmbeddingsIntegrationTests`) passes on all 7 evaluation queries with `OPENAI_API_KEY` set (`RUN_REAL_EMBEDDINGS_TESTS=1`).
+  - [x] Standalone live-embeddings retrieval test (`IPCRealEmbeddingsIntegrationTests`) passes on all 7 evaluation queries with `OPENAI_API_KEY` set (`RUN_REAL_EMBEDDINGS_TESTS=1`).
 
 ---
 
