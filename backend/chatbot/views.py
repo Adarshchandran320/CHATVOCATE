@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from chatbot.models import Conversation, Message, build_conversation_title
+from config.throttling import GuestChatThrottle, UserChatThrottle
 from rag.llm import LLMProviderError
 from rag.rag_pipeline import RAGPipeline
 
@@ -39,6 +40,12 @@ class ChatView(APIView):
     """Multi-turn IPC chat endpoint for guests and authenticated users."""
 
     permission_classes = (AllowAny,)
+    throttle_classes = (GuestChatThrottle, UserChatThrottle)
+
+    def get_throttles(self):
+        if self.request.user and self.request.user.is_authenticated:
+            return [UserChatThrottle()]
+        return [GuestChatThrottle()]
 
     def post(self, request):
         serializer = ChatRequestSerializer(data=request.data)

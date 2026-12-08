@@ -102,11 +102,11 @@
 - **Blocked by**: Ticket 1, Ticket 3
 - **Blocks**: Ticket 6
 - **Scope**:
-  - Enforce `20 requests/hour` per client IP for unauthenticated `POST /api/chat/` requests and `100 requests/hour` per authenticated user ID.
-  - Define and document consistent HTTP `429` JSON response body (`error`, `detail`, `retry_after`) and `Retry-After` header.
+  - Enforce `20 requests/hour` per client IP for unauthenticated `POST /api/chat/` requests and `100 requests/hour` per authenticated user ID, plus `10/hr` per IP for signup and `20/hr` per IP for login, backed by `DatabaseCache` (`createcachetable`) and `TRUST_PROXY`-gated `X-Forwarded-For` resolution.
+  - Define and document consistent HTTP `429` JSON response body (`detail`, `code: "rate_limited"`, `retry_after`) and `Retry-After` header, plus `DATA_UPLOAD_MAX_MEMORY_SIZE` payload cap.
 - **Acceptance Tests**:
-  - [ ] 21st guest request from the same IP within 1 hour returns HTTP `429` with the documented JSON shape; distinct guest IPs are tracked independently.
-  - [ ] Authenticated user succeeds beyond 20 requests/hour and is throttled with HTTP `429` after 100 requests/hour.
+  - [x] 21st guest request from the same IP within 1 hour returns HTTP `429` with the documented JSON shape; distinct guest IPs are tracked independently.
+  - [x] Authenticated user succeeds beyond 20 requests/hour and is throttled with HTTP `429` after 100 requests/hour.
 
 ---
 

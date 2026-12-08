@@ -1,4 +1,6 @@
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -171,3 +173,80 @@ class AccountsAuthTests(APITestCase):
         self.assertTrue(admin_user.is_staff)
         self.assertTrue(admin_user.is_superuser)
         self.assertEqual(admin_user.email, 'admin@chatvocate.in')
+
+
+class AuthRateLimitTests(APITestCase):
+    """Tests for login (20/hr per IP) and signup (10/hr per IP) throttling."""
+
+    def setUp(self):
+        cache.clear()
+        self.signup_url = reverse('accounts:signup')
+        self.login_url = reverse('accounts:login')
+        User.objects.create_user(
+            email='throttle@domain.in',
+            full_name='Throttle Target',
+            password='ThrottleLegal#2026',
+        )
+
+    def tearDown(self):
+        cache.clear()
+
+    @override_settings(SIGNUP_THROTTLE_RATE='2/hour', LOGIN_THROTTLE_RATE='3/hour')
+    def test_signup_and_login_throttling_return_429_and_track_ips_independently(self):
+        # Exhaust signup limit on 10.1.0.1
+        for idx in range(2):
+            resp = self.client.post(
+                self.signup_url,
+                {
+                    'full_name': f'User {idx}',
+                    'email': f'signup{idx}@domain.in',
+                    'password': 'SignupLegal#2026',
+                },
+                format='json',
+                REMOTE_ADDR='10.1.0.1',
+            )
+            self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+
+        blocked_signup = self.client.post(
+            self.signup_url,
+            {
+                'full_name': 'User 3',
+                'email': 'signup3@domain.in',
+                'password': 'SignupLegal#2026',
+            },
+            format='json',
+            REMOTE_ADDR='10.1.0.1',
+        )
+        self.assertEqual(blocked_signup.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(blocked_signup.data['code'], 'rate_limited')
+        self.assertIn('Retry-After', blocked_signup)
+
+        # Login has an independent counter on the same IP 10.1.0.1
+        for _ in range(3):
+            login_resp = self.client.post(
+                self.login_url,
+                {'email': 'throttle@domain.in', 'password': 'ThrottleLegal#2026'},
+                format='json',
+                REMOTE_ADDR='10.1.0.1',
+            )
+            self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+
+        blocked_login = self.client.post(
+            self.login_url,
+            {'email': 'throttle@domain.in', 'password': 'ThrottleLegal#2026'},
+            format='json',
+            REMOTE_ADDR='10.1.0.1',
+        )
+        self.assertEqual(blocked_login.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(blocked_login.data['code'], 'rate_limited')
+        self.assertIsInstance(blocked_login.data['retry_after'], int)
+        self.assertIn('Retry-After', blocked_login)
+
+        # A different IP still succeeds for both login and signup
+        other_login = self.client.post(
+            self.login_url,
+            {'email': 'throttle@domain.in', 'password': 'ThrottleLegal#2026'},
+            format='json',
+            REMOTE_ADDR='10.1.0.2',
+        )
+        self.assertEqual(other_login.status_code, status.HTTP_200_OK)

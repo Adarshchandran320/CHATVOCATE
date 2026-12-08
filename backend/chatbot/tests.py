@@ -1,9 +1,12 @@
 import json
 import os
+import time
 import unittest
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -689,6 +692,268 @@ class ConversationAndFollowUpTests(APITestCase):
         page2 = self.client.get(f'{self.history_list_url}?page=2')
         self.assertEqual(page2.status_code, status.HTTP_200_OK)
         self.assertEqual(len(page2.data['results']), 5)
+
+
+class RateLimitAndRequestSizeTests(APITestCase):
+    """Offline tests for Ticket 5: chat guest/user throttling, proxy IP, 429 shape, and payload limits."""
+
+    def setUp(self):
+        cache.clear()
+        self.chat_url = reverse('chatbot:chat')
+        self.user_a = User.objects.create_user(
+            email='rateusera@domain.in',
+            full_name='Rate User A',
+            password='RateUserALegal#2026',
+        )
+        self.user_b = User.objects.create_user(
+            email='rateuserb@domain.in',
+            full_name='Rate User B',
+            password='RateUserBLegal#2026',
+        )
+        self.sample_passages = [
+            {
+                'text': '302. Punishment for murder.—Whoever commits murder shall be punished with death or imprisonment for life, and shall also be liable to fine.',
+                'section': '302',
+                'title': 'Punishment for murder',
+                'page': 72,
+                'document': 'ipc.pdf',
+                'score': 1.0,
+                'match_type': 'exact',
+            }
+        ]
+
+    def tearDown(self):
+        cache.clear()
+
+    def _build_pipeline(self):
+        retriever = FakeRetriever(passages=self.sample_passages)
+        llm = FakeLLMClient()
+        return RAGPipeline(retriever=retriever, llm_client=llm), retriever, llm
+
+    @override_settings(CHAT_GUEST_THROTTLE_RATE='2/hour')
+    def test_guest_hits_limit_on_n_plus_1_and_429_skips_rag(self):
+        pipeline, retriever, llm = self._build_pipeline()
+        with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
+            for _ in range(2):
+                ok = self.client.post(
+                    self.chat_url,
+                    {'message': 'What is Section 302?'},
+                    format='json',
+                    REMOTE_ADDR='10.0.0.1',
+                )
+                self.assertEqual(ok.status_code, status.HTTP_200_OK)
+
+            blocked = self.client.post(
+                self.chat_url,
+                {'message': 'What is Section 302?'},
+                format='json',
+                REMOTE_ADDR='10.0.0.1',
+            )
+
+        self.assertEqual(blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(blocked.data['code'], 'rate_limited')
+        self.assertIn('detail', blocked.data)
+        self.assertIsInstance(blocked.data['retry_after'], int)
+        self.assertGreater(blocked.data['retry_after'], 0)
+        self.assertIn('Retry-After', blocked)
+        self.assertEqual(int(blocked['Retry-After']), blocked.data['retry_after'])
+        self.assertEqual(len(retriever.queries), 2)
+        self.assertEqual(len(llm.calls), 2)
+
+    @override_settings(CHAT_GUEST_THROTTLE_RATE='2/hour')
+    def test_two_different_guest_ips_are_counted_separately(self):
+        pipeline, _, _ = self._build_pipeline()
+        with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
+            for _ in range(2):
+                resp = self.client.post(
+                    self.chat_url,
+                    {'message': 'What is Section 302?'},
+                    format='json',
+                    REMOTE_ADDR='10.0.0.10',
+                )
+                self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+            blocked = self.client.post(
+                self.chat_url,
+                {'message': 'What is Section 302?'},
+                format='json',
+                REMOTE_ADDR='10.0.0.10',
+            )
+            self.assertEqual(blocked.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+            other_ip = self.client.post(
+                self.chat_url,
+                {'message': 'What is Section 302?'},
+                format='json',
+                REMOTE_ADDR='10.0.0.11',
+            )
+            self.assertEqual(other_ip.status_code, status.HTTP_200_OK)
+
+    @override_settings(CHAT_GUEST_THROTTLE_RATE='2/hour', TRUST_PROXY=False)
+    def test_x_forwarded_for_ignored_unless_trust_proxy_enabled(self):
+        pipeline, _, _ = self._build_pipeline()
+        with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
+            for idx in range(2):
+                resp = self.client.post(
+                    self.chat_url,
+                    {'message': 'What is Section 302?'},
+                    format='json',
+                    REMOTE_ADDR='10.0.0.20',
+                    HTTP_X_FORWARDED_FOR=f'198.51.100.{idx + 1}',
+                )
+                self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+            spoofed = self.client.post(
+                self.chat_url,
+                {'message': 'What is Section 302?'},
+                format='json',
+                REMOTE_ADDR='10.0.0.20',
+                HTTP_X_FORWARDED_FOR='198.51.100.99',
+            )
+            self.assertEqual(spoofed.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+        cache.clear()
+        with override_settings(CHAT_GUEST_THROTTLE_RATE='2/hour', TRUST_PROXY=True):
+            with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
+                for _ in range(2):
+                    resp = self.client.post(
+                        self.chat_url,
+                        {'message': 'What is Section 302?'},
+                        format='json',
+                        REMOTE_ADDR='127.0.0.1',
+                        HTTP_X_FORWARDED_FOR='203.0.113.5, 127.0.0.1',
+                    )
+                    self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+                blocked_proxy = self.client.post(
+                    self.chat_url,
+                    {'message': 'What is Section 302?'},
+                    format='json',
+                    REMOTE_ADDR='127.0.0.1',
+                    HTTP_X_FORWARDED_FOR='203.0.113.5, 127.0.0.1',
+                )
+                self.assertEqual(blocked_proxy.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+                other_proxy = self.client.post(
+                    self.chat_url,
+                    {'message': 'What is Section 302?'},
+                    format='json',
+                    REMOTE_ADDR='127.0.0.1',
+                    HTTP_X_FORWARDED_FOR='203.0.113.6',
+                )
+                self.assertEqual(other_proxy.status_code, status.HTTP_200_OK)
+
+    @override_settings(CHAT_GUEST_THROTTLE_RATE='2/hour', CHAT_USER_THROTTLE_RATE='3/hour')
+    def test_logged_in_user_separate_counter_from_guest_and_other_users(self):
+        pipeline, retriever, llm = self._build_pipeline()
+        with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
+            # Exhaust guest quota on 10.0.0.30
+            for _ in range(2):
+                self.assertEqual(
+                    self.client.post(
+                        self.chat_url,
+                        {'message': 'What is Section 302?'},
+                        format='json',
+                        REMOTE_ADDR='10.0.0.30',
+                    ).status_code,
+                    status.HTTP_200_OK,
+                )
+            self.assertEqual(
+                self.client.post(
+                    self.chat_url,
+                    {'message': 'What is Section 302?'},
+                    format='json',
+                    REMOTE_ADDR='10.0.0.30',
+                ).status_code,
+                status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
+            # Authenticated User A on same IP has an independent 3/hour counter
+            self.client.force_authenticate(user=self.user_a)
+            for _ in range(3):
+                resp_a = self.client.post(
+                    self.chat_url,
+                    {'message': 'What is Section 302?'},
+                    format='json',
+                    REMOTE_ADDR='10.0.0.30',
+                )
+                self.assertEqual(resp_a.status_code, status.HTTP_200_OK)
+
+            blocked_a = self.client.post(
+                self.chat_url,
+                {'message': 'What is Section 302?'},
+                format='json',
+                REMOTE_ADDR='10.0.0.30',
+            )
+            self.assertEqual(blocked_a.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+            self.assertEqual(blocked_a.data['code'], 'rate_limited')
+            self.assertEqual(int(blocked_a['Retry-After']), blocked_a.data['retry_after'])
+
+            # User B on same IP is unaffected
+            self.client.force_authenticate(user=self.user_b)
+            resp_b = self.client.post(
+                self.chat_url,
+                {'message': 'What is Section 302?'},
+                format='json',
+                REMOTE_ADDR='10.0.0.30',
+            )
+            self.assertEqual(resp_b.status_code, status.HTTP_200_OK)
+
+        # 2 guest + 3 user_a + 1 user_b = 6 RAG calls (throttled requests skipped RAG)
+        self.assertEqual(len(retriever.queries), 6)
+
+    @override_settings(CHAT_GUEST_THROTTLE_RATE='2/hour')
+    def test_rate_limit_window_resets_after_expiry(self):
+        pipeline, _, _ = self._build_pipeline()
+        clock = {'now': time.time()}
+
+        with patch('time.time', side_effect=lambda: clock['now']):
+            with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
+                for _ in range(2):
+                    self.assertEqual(
+                        self.client.post(
+                            self.chat_url,
+                            {'message': 'What is Section 302?'},
+                            format='json',
+                            REMOTE_ADDR='10.0.0.40',
+                        ).status_code,
+                        status.HTTP_200_OK,
+                    )
+                self.assertEqual(
+                    self.client.post(
+                        self.chat_url,
+                        {'message': 'What is Section 302?'},
+                        format='json',
+                        REMOTE_ADDR='10.0.0.40',
+                    ).status_code,
+                    status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
+                # Advance clock past 1-hour window
+                clock['now'] += 3601.0
+                after_reset = self.client.post(
+                    self.chat_url,
+                    {'message': 'What is Section 302?'},
+                    format='json',
+                    REMOTE_ADDR='10.0.0.40',
+                )
+                self.assertEqual(after_reset.status_code, status.HTTP_200_OK)
+
+    def test_one_megabyte_request_body_rejected_cleanly(self):
+        pipeline, retriever, llm = self._build_pipeline()
+        oversized_body = json.dumps({'message': 'x' * (1024 * 1024)})
+        with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
+            resp = self.client.post(
+                self.chat_url,
+                data=oversized_body,
+                content_type='application/json',
+                REMOTE_ADDR='10.0.0.50',
+            )
+
+        self.assertEqual(resp.status_code, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        self.assertEqual(resp.data['code'], 'payload_too_large')
+        self.assertEqual(len(retriever.queries), 0)
+        self.assertEqual(len(llm.calls), 0)
 
 
 @unittest.skipUnless(

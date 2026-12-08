@@ -93,3 +93,14 @@ Separated from HTTP serialization and Django views so retrieval can be tested in
 4. **Hybrid Retrieval**: Exact SQLite lookup on `ipc.IPCSection` when a section number is named + ChromaDB semantic search.
 5. **Confidence Check & Generation**: If below threshold, return grounded limitation notice; otherwise generate answer from retrieved passages with citations.
 6. **Persistence (Authenticated Only)**: Save `user` message and `assistant` message + `sources` to `chatbot.Message`; return JSON `{ conversation_id, answer, sources }`.
+
+### 3.3 Rate Limiting, Proxy IP & Request Size Caps
+- **Cache Backend (`DatabaseCache`)**: Django uses `django.core.cache.backends.db.DatabaseCache` (`django_cache_table`, initialized via `python manage.py createcachetable`) so throttle counters survive across multiple application worker processes without Redis. `LocMemCache` is per-process only and is unsuitable beyond single-process development.
+- **Endpoints & Default Rates** (configurable via `CHAT_GUEST_THROTTLE_RATE`, `CHAT_USER_THROTTLE_RATE`, `SIGNUP_THROTTLE_RATE`, `LOGIN_THROTTLE_RATE`):
+  - `POST /api/chat/` (guest): `20/hour` per client IP (`GuestChatThrottle`).
+  - `POST /api/chat/` (authenticated): `100/hour` per user ID (`UserChatThrottle`).
+  - `POST /api/auth/signup/`: `10/hour` per client IP (`SignupRateThrottle`).
+  - `POST /api/auth/login/`: `20/hour` per client IP (`LoginRateThrottle`).
+- **Proxy IP Resolution (`TRUST_PROXY`)**: Client IP is read from `REMOTE_ADDR` by default; `X-Forwarded-For` (left-most IP) is consulted only when `TRUST_PROXY=True` (behind a trusted reverse proxy).
+- **HTTP `429` Response Shape**: Throttled requests return `{"detail": "...", "code": "rate_limited", "retry_after": <seconds>}` with a `Retry-After` header before touching retrieval or the LLM.
+- **Request Size Cap**: `DATA_UPLOAD_MAX_MEMORY_SIZE` defaults to `32768` bytes (32 KB), rejecting oversized JSON payloads cleanly with HTTP `413` (`code: "payload_too_large"`) alongside the 1,000-character `message` validation limit.
