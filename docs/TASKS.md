@@ -122,7 +122,7 @@
     - Guest `ChatbotWidget`: keeps unsaved history in browser state (sends last 6 turns); renders inline HTTP `429` notice (`"You've reached the guest limit. Please wait a while or log in to continue."` + `Log in` link) without clearing typed input or disabling the input box.
   - Verify zero tech names in visible UI copy.
 - **Acceptance Tests**:
-  - [ ] `src/mocks/chatMock.js` is deleted; `npm run lint` and `npm run build` pass.
+  - [x] `src/mocks/chatMock.js` is deleted; `npm run lint` and `npm run build` pass.
   - [ ] Signup logs user in and opens `/chat`; `Remember me` toggles `localStorage` vs `sessionStorage` for refresh token while access token stays out of Web Storage.
   - [ ] `FORGOT PASSWORD?` navigates directly to `/contact`.
   - [ ] Guest widget receives real IPC answers, handles HTTP `429` inline while preserving the input draft, and logs-in/navigates cleanly.

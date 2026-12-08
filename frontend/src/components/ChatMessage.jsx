@@ -1,5 +1,26 @@
 import SourceReference from './SourceReference';
 
+function toParagraphs(content) {
+  if (Array.isArray(content)) {
+    return content.flatMap((item) =>
+      typeof item === 'string'
+        ? item
+            .split(/\n{2,}/)
+            .map((p) => p.trim())
+            .filter(Boolean)
+        : []
+    );
+  }
+  if (typeof content === 'string') {
+    const parts = content
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return parts.length > 0 ? parts : [content];
+  }
+  return [];
+}
+
 export default function ChatMessage({
   role,
   content,
@@ -7,7 +28,7 @@ export default function ChatMessage({
   compact = false,
   showAssistantLabel = false,
 }) {
-  const paragraphs = Array.isArray(content) ? content : [content];
+  const paragraphs = toParagraphs(content);
 
   if (role === 'user') {
     return (
@@ -22,7 +43,7 @@ export default function ChatMessage({
           {paragraphs.map((text, idx) => (
             <p
               key={idx}
-              className={`font-body ${compact ? 'text-body-sm' : 'text-body-md'}`}
+              className={`font-body whitespace-pre-line ${compact ? 'text-body-sm' : 'text-body-md'}`}
             >
               {text}
             </p>
@@ -51,7 +72,7 @@ export default function ChatMessage({
         {paragraphs.map((text, idx) => (
           <p
             key={idx}
-            className={`font-body text-primary leading-relaxed text-pretty ${
+            className={`font-body text-primary leading-relaxed text-pretty whitespace-pre-line ${
               compact ? 'text-body-sm' : 'text-body-md md:text-body-lg'
             }`}
           >
@@ -62,9 +83,13 @@ export default function ChatMessage({
 
       {sources.length > 0 && (
         <div className="flex flex-wrap gap-1.5 md:gap-2">
-          {sources.map((source) => (
-            <SourceReference key={source} source={source} />
-          ))}
+          {sources.map((source, idx) => {
+            const key =
+              typeof source === 'string'
+                ? `${source}-${idx}`
+                : `${source?.section ?? ''}-${source?.page ?? ''}-${idx}`;
+            return <SourceReference key={key} source={source} />;
+          })}
         </div>
       )}
     </div>

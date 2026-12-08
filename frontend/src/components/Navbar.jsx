@@ -28,8 +28,8 @@ export default function Navbar() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setOpenPath(null);
     navigate('/');
   };

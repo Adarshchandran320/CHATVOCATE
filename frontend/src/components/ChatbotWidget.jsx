@@ -1,31 +1,102 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/useAuth';
 import {
   SUGGESTED_PROMPTS,
   WELCOME_MESSAGE,
-  createMockId,
-  getMockLegalReply,
-} from '../mocks/chatMock';
+  createMessageId,
+} from '../constants/chat';
+import { useAuth } from '../context/useAuth';
+import { WIDGET_CONVERSATION_KEY } from '../services/api';
+import {
+  fetchConversation,
+  parseChatError,
+  sendChatMessage,
+} from '../services/chatService';
 import ChatInput from './ChatInput';
 import ChatMessage from './ChatMessage';
 import LoadingIndicator from './LoadingIndicator';
 
+function readStoredWidgetConversationId() {
+  try {
+    const raw = window.sessionStorage.getItem(WIDGET_CONVERSATION_KEY);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredWidgetConversationId(id) {
+  try {
+    if (id) {
+      window.sessionStorage.setItem(WIDGET_CONVERSATION_KEY, String(id));
+    } else {
+      window.sessionStorage.removeItem(WIDGET_CONVERSATION_KEY);
+    }
+  } catch {
+    // Ignore storage unavailability.
+  }
+}
+
 export default function ChatbotWidget() {
+  const { isAuthenticated, isInitializing } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([WELCOME_MESSAGE]);
+  const [conversationId, setConversationId] = useState(() =>
+    readStoredWidgetConversationId()
+  );
+  const [wasAuthenticated, setWasAuthenticated] = useState(isAuthenticated);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorState, setErrorState] = useState(null);
+  const inFlightRef = useRef(false);
   const messagesEndRef = useRef(null);
-  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
+  if (wasAuthenticated !== isAuthenticated) {
+    setWasAuthenticated(isAuthenticated);
+    if (!isAuthenticated) {
+      writeStoredWidgetConversationId(null);
+      setConversationId(null);
+      setMessages([WELCOME_MESSAGE]);
+      setErrorState(null);
+    }
+  }
+
   const hasUserMessages = messages.some((m) => m.role === 'user');
+
+  // Restore active tab widget conversation for signed-in users on route navigation.
+  useEffect(() => {
+    if (isInitializing || !isAuthenticated) return undefined;
+
+    const storedId = readStoredWidgetConversationId();
+    if (!storedId) return undefined;
+
+    let active = true;
+    fetchConversation(storedId)
+      .then((conv) => {
+        if (!active) return;
+        setConversationId(conv.id);
+        setMessages(
+          conv.messages.length > 0 ? [WELCOME_MESSAGE, ...conv.messages] : [WELCOME_MESSAGE]
+        );
+      })
+      .catch(() => {
+        if (!active) return;
+        writeStoredWidgetConversationId(null);
+        setConversationId(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, isInitializing]);
 
   useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [isOpen, messages, isLoading]);
+  }, [isOpen, messages, isLoading, errorState]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -38,27 +109,58 @@ export default function ChatbotWidget() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  const sendQuery = (queryText) => {
+  const sendQuery = async (queryText) => {
+    if (inFlightRef.current || isLoading) return false;
+    inFlightRef.current = true;
+    setErrorState(null);
+
+    const priorHistory = messages.filter((m) => m.id !== WELCOME_MESSAGE.id);
     const userMsg = {
-      id: createMockId('widget-user'),
+      id: createMessageId('widget-user'),
       role: 'user',
       content: queryText,
       sources: [],
     };
+
     setMessages((prev) => [...prev, userMsg]);
     setIsLoading(true);
 
-    window.setTimeout(() => {
-      const reply = getMockLegalReply(queryText);
+    try {
+      const response = await sendChatMessage({
+        message: queryText,
+        conversationId: isAuthenticated ? conversationId : null,
+        history: isAuthenticated ? [] : priorHistory,
+      });
+
+      if (isAuthenticated && response.conversationId) {
+        setConversationId(response.conversationId);
+        writeStoredWidgetConversationId(response.conversationId);
+      }
+
       const assistantMsg = {
-        id: createMockId('widget-assistant'),
+        id: createMessageId('widget-assistant'),
         role: 'assistant',
-        content: reply.paragraphs,
-        sources: reply.sources,
+        content: response.answer,
+        sources: response.sources,
       };
       setMessages((prev) => [...prev, assistantMsg]);
+      return true;
+    } catch (err) {
+      setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+      setErrorState(parseChatError(err));
+      return false;
+    } finally {
+      inFlightRef.current = false;
       setIsLoading(false);
-    }, 650);
+    }
+  };
+
+  const handleNewChat = () => {
+    if (isLoading) return;
+    writeStoredWidgetConversationId(null);
+    setConversationId(null);
+    setMessages([WELCOME_MESSAGE]);
+    setErrorState(null);
   };
 
   const handleMinimize = () => {
@@ -67,8 +169,10 @@ export default function ChatbotWidget() {
 
   const handleClose = () => {
     setIsOpen(false);
-    setIsLoading(false);
-    setMessages([WELCOME_MESSAGE]);
+    setErrorState(null);
+    if (!isAuthenticated) {
+      setMessages([WELCOME_MESSAGE]);
+    }
   };
 
   const handleExpandToPage = () => {
@@ -112,11 +216,21 @@ export default function ChatbotWidget() {
     >
       <div className="flex-1 bg-surface border border-primary/20 rounded-sm flex flex-col justify-between overflow-hidden">
         {/* Panel Header */}
-        <header className="px-4 py-3.5 md:py-3 border-b border-primary/15 bg-background flex items-center justify-between">
+        <header className="px-4 py-3.5 md:py-3 border-b border-primary/15 bg-background flex items-center justify-between gap-2">
           <span className="font-label text-label-md uppercase text-primary tracking-widest">
             CHATVOCATE AI
           </span>
           <div className="flex items-center gap-3 text-secondary">
+            {(hasUserMessages || conversationId) && (
+              <button
+                type="button"
+                onClick={handleNewChat}
+                disabled={isLoading}
+                className="font-label text-label-sm uppercase text-secondary hover:text-primary transition-colors duration-state-change disabled:opacity-40"
+              >
+                New chat
+              </button>
+            )}
             <button
               type="button"
               onClick={handleExpandToPage}
@@ -206,6 +320,31 @@ export default function ChatbotWidget() {
               <LoadingIndicator bordered ariaLabel="Retrieving IPC sections" />
             </div>
           )}
+
+          {errorState && (
+            <div
+              role="alert"
+              className="border border-error/40 bg-background px-3.5 py-2.5 rounded-sm font-body text-body-sm text-primary"
+            >
+              {errorState.type === 'rate_limit' ? (
+                <span>
+                  You&apos;ve reached the guest limit. Please wait {errorState.minutes}{' '}
+                  {errorState.minutes === 1 ? 'minute' : 'minutes'} or{' '}
+                  <Link
+                    to="/login"
+                    onClick={() => setIsOpen(false)}
+                    className="underline underline-offset-4 hover:opacity-80"
+                  >
+                    log in
+                  </Link>{' '}
+                  to continue.
+                </span>
+              ) : (
+                <span>{errorState.message}</span>
+              )}
+            </div>
+          )}
+
           <div ref={messagesEndRef} />
         </div>
 
