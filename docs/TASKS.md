@@ -90,11 +90,11 @@
   - Add standalone query rewriting in `rag_pipeline.py` using the 6-message window before retrieval (`"What is its punishment?"` → `"What is the punishment under Section 302?"`).
   - Implement `GET /api/chat/history/` (paginated), `GET /api/chat/history/{id}/`, and `DELETE /api/chat/history/{id}/` (no rename in v1).
 - **Acceptance Tests**:
-  - [ ] Authenticated multi-turn chat creates a `Conversation` titled from the first prompt and stores chronological `user`/`assistant` messages with `sources`.
-  - [ ] Follow-up pronoun question (`"What is its punishment?"`) rewrites to a standalone question and retrieves the referenced section accurately.
-  - [ ] Guest multi-turn request with up to 6 `history` messages supports follow-up rewriting with zero DB persistence.
-  - [ ] Cross-user access (`GET`/`POST`/`DELETE` on another user's `conversation_id`) fails with `403`/`404`.
-  - [ ] `GET /api/chat/history/` paginates; `DELETE /api/chat/history/{id}/` deletes owned conversation.
+  - [x] Authenticated multi-turn chat creates a `Conversation` titled from the first prompt and stores chronological `user`/`assistant` messages with `sources`.
+  - [x] Follow-up pronoun question (`"What is its punishment?"`) rewrites to a standalone question and retrieves the referenced section accurately.
+  - [x] Guest multi-turn request with up to 6 `history` messages supports follow-up rewriting with zero DB persistence.
+  - [x] Cross-user access (`GET`/`POST`/`DELETE` on another user's `conversation_id`) fails with `403`/`404`.
+  - [x] `GET /api/chat/history/` paginates; `DELETE /api/chat/history/{id}/` deletes owned conversation.
 
 ---
 

@@ -8,6 +8,7 @@ from .prompts import (
     INSUFFICIENT_CONTEXT_REFUSAL,
     OUT_OF_SCOPE_REFUSAL,
     build_chat_messages,
+    build_rewrite_messages,
 )
 from .retriever import IPCRetriever
 
@@ -60,7 +61,11 @@ class RAGPipeline:
         self.llm_client = llm_client or OpenAILLMClient()
         self.confidence_threshold = confidence_threshold
 
-    def run(self, message: str) -> dict[str, Any]:
+    def run(
+        self,
+        message: str,
+        history: list[dict[str, str]] | None = None,
+    ) -> dict[str, Any]:
         cleaned = (message or '').strip()
         if not cleaned:
             raise ValueError('Message cannot be empty.')
@@ -74,8 +79,29 @@ class RAGPipeline:
                 'conversation_id': None,
             }
 
+        recent_history = [
+            {'role': str(item.get('role')).strip().lower(), 'content': str(item.get('content')).strip()}
+            for item in (history or [])[-6:]
+            if isinstance(item, dict)
+            and str(item.get('role') or '').strip().lower() in {'user', 'assistant'}
+            and str(item.get('content') or '').strip()
+        ]
+
+        retrieval_query = cleaned
+        if recent_history:
+            rewrite_messages = build_rewrite_messages(cleaned, recent_history)
+            rewritten = (self.llm_client.generate(rewrite_messages) or '').strip()
+            if rewritten:
+                retrieval_query = rewritten
+            if is_out_of_scope_query(retrieval_query):
+                return {
+                    'answer': OUT_OF_SCOPE_REFUSAL,
+                    'sources': [],
+                    'conversation_id': None,
+                }
+
         try:
-            passages = self.retriever.retrieve(cleaned, top_k=5)
+            passages = self.retriever.retrieve(retrieval_query, top_k=5)
         except LLMProviderError:
             raise
         except (OpenAIError, RuntimeError, OSError) as exc:
@@ -91,7 +117,11 @@ class RAGPipeline:
                 'conversation_id': None,
             }
 
-        prompt_messages = build_chat_messages(cleaned, confident_passages)
+        prompt_messages = build_chat_messages(
+            cleaned,
+            confident_passages,
+            history=recent_history,
+        )
         answer = self.llm_client.generate(prompt_messages)
         sources = deduplicate_sources(confident_passages)
 
