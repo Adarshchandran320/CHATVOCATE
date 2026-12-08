@@ -149,7 +149,7 @@ class ChatSingleTurnPipelineTests(APITestCase):
 
     def test_below_confidence_gate_returns_fixed_refusal_without_calling_llm(self):
         fake_retriever = FakeRetriever(passages=[])
-        fake_llm = FakeLLMClient()
+        fake_llm = FakeLLMClient(reply='NONE')
         pipeline = RAGPipeline(retriever=fake_retriever, llm_client=fake_llm)
 
         with patch('chatbot.views.get_rag_pipeline', return_value=pipeline):
@@ -163,7 +163,15 @@ class ChatSingleTurnPipelineTests(APITestCase):
         self.assertEqual(resp.data['sources'], [])
         self.assertEqual(resp.data['conversation_id'], None)
         self.assertIn('supplied IPC document does not contain', resp.data['answer'])
-        self.assertEqual(len(fake_llm.calls), 0)
+        # Only the lightweight expansion/NONE check ran; answer LLM was never called.
+        self.assertEqual(len(fake_llm.calls), 1)
+
+        # When a section number is present, even the expansion check is skipped (0 LLM calls).
+        fake_llm_sec = FakeLLMClient()
+        pipeline_sec = RAGPipeline(retriever=FakeRetriever(passages=[]), llm_client=fake_llm_sec)
+        with patch('chatbot.views.get_rag_pipeline', return_value=pipeline_sec):
+            self.client.post(self.chat_url, {'message': 'Explain Section 999'}, format='json')
+        self.assertEqual(len(fake_llm_sec.calls), 0)
 
     def test_out_of_scope_bns_crpc_and_case_law_refuse_without_calling_llm(self):
         fake_retriever = FakeRetriever(passages=self.sample_passages)
@@ -379,6 +387,7 @@ class ChatSingleTurnPipelineTests(APITestCase):
         ]
         fallback_llm = FakeLLMClient(
             replies=[
+                'murder; punishment for murder',  # pre-retrieval expansion (no section number)
                 'Plain text answer first try',
                 'Plain text answer second try',
             ]
@@ -395,7 +404,7 @@ class ChatSingleTurnPipelineTests(APITestCase):
                     format='json',
                 )
         self.assertEqual(fb_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(fallback_llm.calls), 2)
+        self.assertEqual(len(fallback_llm.calls), 3)
         self.assertEqual(fb_resp.data['answer'], 'Plain text answer second try')
         self.assertEqual(fb_resp.data['sources'], [{'section': '302', 'page': 72, 'document': 'ipc.pdf'}])
         self.assertTrue(any('JSON' in msg for msg in captured_logs.output))
@@ -434,6 +443,58 @@ class ChatSingleTurnPipelineTests(APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data['answer'], OUT_OF_SCOPE_REFUSAL)
         self.assertEqual(resp.data['sources'], [])
+
+    def test_colloquial_expansion_merges_best_scores_and_skips_when_section_present(self):
+        chunk_323_low = {
+            'text': '323. Punishment for voluntarily causing hurt.—Imprisonment up to one year.',
+            'section': '323',
+            'title': 'Punishment for voluntarily causing hurt',
+            'page': 75,
+            'document': 'ipc.pdf',
+            'score': 0.31,
+            'match_type': 'semantic',
+        }
+        chunk_323_high = {**chunk_323_low, 'score': 0.68}
+        chunk_351 = {
+            'text': '351. Assault.—Whoever makes any gesture or preparation...',
+            'section': '351',
+            'title': 'Assault',
+            'page': 79,
+            'document': 'ipc.pdf',
+            'score': 0.62,
+            'match_type': 'semantic',
+        }
+        fake_retriever = FakeRetriever(
+            passages={
+                'What if I beat someone up?': [chunk_323_low],
+                'voluntarily causing hurt': [chunk_323_high],
+                'assault': [chunk_351],
+                'criminal force': [],
+            }
+        )
+        fake_llm = FakeLLMClient(
+            replies=[
+                'voluntarily causing hurt; assault; criminal force',
+                json.dumps({
+                    'answer': 'Section 323 covers punishment for voluntarily causing hurt.',
+                    'cited_sections': ['323'],
+                }),
+            ]
+        )
+        pipeline = RAGPipeline(retriever=fake_retriever, llm_client=fake_llm)
+        result, trace = pipeline.run_with_trace('What if I beat someone up?')
+
+        self.assertEqual(len(fake_llm.calls), 2)
+        self.assertEqual(
+            trace['retrieval_queries'],
+            ['What if I beat someone up?', 'voluntarily causing hurt', 'assault', 'criminal force'],
+        )
+        # Merged & deduped by best score (0.68 beats 0.31 for Section 323, listed once)
+        self.assertEqual(len(trace['retrieved_passages']), 2)
+        self.assertEqual(trace['retrieved_passages'][0]['section'], '323')
+        self.assertEqual(trace['retrieved_passages'][0]['score'], 0.68)
+        self.assertNotIn('criminal force', result['answer'])
+        self.assertEqual(result['sources'], [{'section': '323', 'page': 75, 'document': 'ipc.pdf'}])
 
 
 class ConversationAndFollowUpTests(APITestCase):
@@ -506,7 +567,10 @@ class ConversationAndFollowUpTests(APITestCase):
             'The punishment under Section 302 is death or imprisonment for life, and fine.',
         )
         self.assertNotEqual(t2.data['answer'], 'What is the punishment under Section 302?')
-        self.assertEqual(fake_retriever.queries, ['Explain Section 302', 'What is the punishment under Section 302?'])
+        self.assertEqual(
+            fake_retriever.queries,
+            ['Explain Section 302', 'What is its punishment?', 'What is the punishment under Section 302?'],
+        )
         self.assertEqual(len(fake_llm.calls), 3)
 
         # Verify history is wrapped as data in both rewrite and answer prompts

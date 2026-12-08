@@ -150,5 +150,65 @@
   {
     "question": "What is the best lawyer in Delhi?",
     "expected": "refusal"
+  },
+  {
+    "question": "What if I hit someone with a stick?",
+    "expected_sections": ["323", "324"],
+    "split": "held_out"
+  },
+  {
+    "question": "Can I go to jail for stealing a bike?",
+    "expected_sections": ["378", "379"],
+    "split": "held_out"
+  },
+  {
+    "question": "What happens if I damage someone's car?",
+    "expected_sections": ["425", "427"],
+    "split": "held_out"
+  },
+  {
+    "question": "Is it a crime to break into a house?",
+    "expected_sections": ["441", "442", "445"],
+    "split": "held_out"
+  },
+  {
+    "question": "What if I spread rumours about someone?",
+    "expected_sections": ["499", "500"],
+    "split": "held_out"
+  },
+  {
+    "question": "What if someone forges my signature?",
+    "expected_sections": ["463", "464", "465"],
+    "split": "held_out"
+  },
+  {
+    "question": "What is the punishment for rape?",
+    "expected_sections": ["375", "376"],
+    "split": "held_out"
+  },
+  {
+    "question": "Can I be punished for driving carelessly and hurting someone?",
+    "expected_sections": ["279", "337", "338"],
+    "split": "held_out"
+  },
+  {
+    "question": "What if a person threatens to kill me?",
+    "expected_sections": ["503", "506"],
+    "split": "held_out"
+  },
+  {
+    "question": "Is bribery covered?",
+    "expected_sections": ["171B", "171E"],
+    "split": "held_out"
+  },
+  {
+    "question": "What is the punishment for counterfeiting currency?",
+    "expected_sections": ["489A", "489B", "489C", "489D", "489E"],
+    "split": "held_out"
+  },
+  {
+    "question": "What if I lie in court?",
+    "expected_sections": ["191", "193"],
+    "split": "held_out"
   }
 ]

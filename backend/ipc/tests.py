@@ -139,6 +139,7 @@ class DocumentLoaderAndSplitterTests(TestCase):
         for chunk in sec_302_chunks:
             self.assertEqual(chunk.page, 72)
             self.assertEqual(chunk.filename, 'ipc.pdf')
+            self.assertTrue(chunk.text.startswith('Section 302. Punishment for murder.'))
         self.assertGreaterEqual(len(fallback_chunks), 1)
         self.assertTrue(any('99' in msg for msg in cm.output))
         self.assertEqual(len(sections), 1)
@@ -372,7 +373,7 @@ class IngestAndRetrieverTests(APITestCase):
             )
         self.assertIn('[PASS] Q1', out_ok.getvalue())
         self.assertIn('[PASS] Q2', out_ok.getvalue())
-        self.assertIn('In-scope top-5 recall: 1/1 (100.0%', out_ok.getvalue())
+        self.assertIn('In-scope top-5 recall (full): 1/1 (100.0%', out_ok.getvalue())
 
         # 2. Refusal leak fails nonzero even when recall is 100%
         leak_pipeline = RAGPipeline(
