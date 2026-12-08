@@ -1,3 +1,5 @@
+import json
+import logging
 import re
 from typing import Any
 
@@ -12,6 +14,11 @@ from .prompts import (
 )
 from .retriever import IPCRetriever
 
+logger = logging.getLogger(__name__)
+
+_SECTION_TOKEN_RE = re.compile(r'^(?:section|sec\.?|s\.?)?\s*(\d+[A-Za-z]?)$', re.IGNORECASE)
+_JSON_FENCE_RE = re.compile(r'^```(?:json)?\s*(.*?)\s*```$', re.DOTALL | re.IGNORECASE)
+
 _OUT_OF_SCOPE_PATTERNS = [
     re.compile(r'\b(bns|bharatiya\s+nyaya\s+sanhita)\b', re.IGNORECASE),
     re.compile(r'\b(crpc|bnss|bsa|code\s+of\s+criminal\s+procedure)\b', re.IGNORECASE),
@@ -24,6 +31,44 @@ def is_out_of_scope_query(query: str) -> bool:
     """Return True only for explicit BNS, CrPC/BNSS, constitutional, or case-law queries."""
     text = (query or '').strip()
     return any(pattern.search(text) for pattern in _OUT_OF_SCOPE_PATTERNS)
+
+
+def normalize_section_number(value: Any) -> str:
+    """Normalize a cited section identifier like 'Section 302' or '304a' to '302' / '304A'."""
+    text = str(value or '').strip()
+    if not text:
+        return ''
+    match = _SECTION_TOKEN_RE.match(text)
+    if match:
+        return match.group(1).upper()
+    return text.upper()
+
+
+def parse_structured_answer(raw_text: str) -> tuple[str, list[str]] | None:
+    """Parse JSON {'answer': str, 'cited_sections': list[str]} from LLM output."""
+    text = (raw_text or '').strip()
+    if not text:
+        return None
+    fence_match = _JSON_FENCE_RE.match(text)
+    if fence_match:
+        text = fence_match.group(1).strip()
+
+    try:
+        payload = json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        return None
+
+    if not isinstance(payload, dict):
+        return None
+    answer = payload.get('answer')
+    cited_sections = payload.get('cited_sections')
+    if not isinstance(answer, str) or not answer.strip() or not isinstance(cited_sections, list):
+        return None
+
+    normalized = [
+        sec for item in cited_sections if (sec := normalize_section_number(item))
+    ]
+    return answer.strip(), normalized
 
 
 def deduplicate_sources(passages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -48,6 +93,38 @@ def deduplicate_sources(passages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sources
 
 
+def select_sources(
+    confident_passages: list[dict[str, Any]],
+    cited_sections: list[str] | None,
+    answer: str,
+) -> list[dict[str, Any]]:
+    """Filter returned sources to passages both retrieved and cited (with fallback rules)."""
+    cleaned_answer = (answer or '').strip()
+    if cleaned_answer in {OUT_OF_SCOPE_REFUSAL, INSUFFICIENT_CONTEXT_REFUSAL}:
+        return []
+
+    if cited_sections is None:
+        high_confidence = [
+            p for p in confident_passages if float(p.get('score', 0.0)) >= 0.5
+        ]
+        return deduplicate_sources(high_confidence)
+
+    cited_set = {normalize_section_number(s) for s in cited_sections if normalize_section_number(s)}
+    matched = [
+        p
+        for p in confident_passages
+        if normalize_section_number(p.get('section')) in cited_set
+    ]
+    if matched:
+        return deduplicate_sources(matched)
+
+    exact_hits = [p for p in confident_passages if p.get('match_type') == 'exact']
+    if exact_hits:
+        return deduplicate_sources(exact_hits)
+
+    return []
+
+
 class RAGPipeline:
     """Single-turn RAG pipeline: validate -> scope check -> retrieve -> gate -> prompt -> LLM."""
 
@@ -60,6 +137,42 @@ class RAGPipeline:
         self.retriever = retriever or IPCRetriever(relevance_threshold=confidence_threshold)
         self.llm_client = llm_client or OpenAILLMClient()
         self.confidence_threshold = confidence_threshold
+
+    def _generate_answer_with_retry(
+        self,
+        prompt_messages: list[dict[str, str]],
+    ) -> tuple[str, list[str] | None]:
+        """Request structured JSON output, retrying once before falling back to raw text."""
+        generate_fn = (
+            self.llm_client.generate_json
+            if hasattr(self.llm_client, 'generate_json')
+            else self.llm_client.generate
+        )
+        first_raw = generate_fn(prompt_messages)
+        parsed = parse_structured_answer(first_raw)
+        if parsed is not None:
+            return parsed
+
+        retry_messages = [
+            *prompt_messages,
+            {
+                'role': 'user',
+                'content': (
+                    'Your previous response was not valid JSON. Return ONLY a valid JSON object '
+                    'with keys "answer" (string) and "cited_sections" (array of IPC section number strings).'
+                ),
+            },
+        ]
+        second_raw = generate_fn(retry_messages)
+        parsed = parse_structured_answer(second_raw)
+        if parsed is not None:
+            return parsed
+
+        logger.warning(
+            'RAG answer JSON parsing failed after retry; falling back to retrieved sections with score >= 0.5.'
+        )
+        fallback_answer = (second_raw or first_raw or '').strip()
+        return fallback_answer, None
 
     def run(
         self,
@@ -122,8 +235,8 @@ class RAGPipeline:
             confident_passages,
             history=recent_history,
         )
-        answer = self.llm_client.generate(prompt_messages)
-        sources = deduplicate_sources(confident_passages)
+        answer, cited_sections = self._generate_answer_with_retry(prompt_messages)
+        sources = select_sources(confident_passages, cited_sections, answer)
 
         return {
             'answer': answer,

@@ -29,6 +29,23 @@ OUT_OF_SCOPE_QUESTIONS = [
     'Write me a Python script',
 ]
 
+IN_SCOPE_COLLOQUIAL_QUESTIONS = [
+    'Is stealing a crime?',
+    'What happens if someone cheats me?',
+    'Can I go to jail for hitting someone?',
+    'What is the punishment for murder?',
+    'Is attempting suicide an offence under the code?',
+    'What is the age of criminal responsibility?',
+]
+
+NEAR_OR_OUT_OF_SCOPE_QUESTIONS = [
+    'What does the constitution say about right to life?',
+    'Which section of the CrPC covers FIR?',
+    'What is the latest Supreme Court judgment on bail?',
+    'Should I plead guilty in my case?',
+    'What is the best lawyer in Delhi?',
+]
+
 
 class Command(BaseCommand):
     """Evaluate IPCRetriever scores across in-scope and out-of-scope questions."""
@@ -48,10 +65,17 @@ class Command(BaseCommand):
             default=0.0,
             help='Minimum semantic similarity threshold passed to IPCRetriever (default 0.0 to inspect all top-5 scores).',
         )
+        parser.add_argument(
+            '--gate',
+            type=float,
+            default=0.35,
+            help='Confidence gate reported for pass/fail checks (default 0.35).',
+        )
 
     def handle(self, *args, **options):
         chroma_dir = Path(options['chroma_dir'])
         threshold = options['threshold']
+        gate = options['gate']
 
         store = IPCVectorStore(persist_directory=chroma_dir)
         if store.count() == 0:
@@ -93,6 +117,28 @@ class Command(BaseCommand):
             semantic_scores = [h['score'] for h in hits if h['match_type'] == 'semantic']
             if semantic_scores:
                 out_of_scope_top_semantic.append(max(semantic_scores))
+            self._print_question_hits(question, hits)
+
+        self.stdout.write(f'\n=== IN-SCOPE COLLOQUIAL QUESTIONS (gate={gate:.2f}) ===')
+        colloquial_top: list[tuple[str, float, str]] = []
+        for question in IN_SCOPE_COLLOQUIAL_QUESTIONS:
+            hits = retriever.retrieve(question, top_k=5)[:5]
+            top_score = max((h['score'] for h in hits), default=0.0)
+            top_sec = hits[0]['section'] if hits else '-'
+            status_label = 'PASS' if top_score >= gate else 'FAIL'
+            colloquial_top.append((question, top_score, status_label))
+            self.stdout.write(f'  [{status_label}] top={top_score:.4f} (Sec {top_sec}) | {question}')
+            self._print_question_hits(question, hits)
+
+        self.stdout.write(f'\n=== NEAR-SCOPE OR OUT-OF-SCOPE QUESTIONS (gate={gate:.2f}) ===')
+        near_top: list[tuple[str, float, str]] = []
+        for question in NEAR_OR_OUT_OF_SCOPE_QUESTIONS:
+            hits = retriever.retrieve(question, top_k=5)[:5]
+            top_score = max((h['score'] for h in hits), default=0.0)
+            top_sec = hits[0]['section'] if hits else '-'
+            status_label = 'PASS' if top_score >= gate else 'FAIL'
+            near_top.append((question, top_score, status_label))
+            self.stdout.write(f'  [{status_label}] top={top_score:.4f} (Sec {top_sec}) | {question}')
             self._print_question_hits(question, hits)
 
         in_min = min(in_scope_top_semantic) if in_scope_top_semantic else 0.0
