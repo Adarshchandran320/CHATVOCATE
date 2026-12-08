@@ -4,6 +4,7 @@ import InputField from '../components/InputField';
 import LoadingIndicator from '../components/LoadingIndicator';
 import PrimaryButton from '../components/PrimaryButton';
 import PublicLayout from '../components/PublicLayout';
+import { applySubtleParallax, gsap, useGSAP } from '../lib/gsap';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,10 +40,39 @@ export default function ContactPage() {
   const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
   const [submitError, setSubmitError] = useState('');
 
+  const pageRef = useRef(null);
   const fullNameRef = useRef(null);
   const emailRef = useRef(null);
   const subjectRef = useRef(null);
   const messageRef = useRef(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add(
+        '(prefers-reduced-motion: no-preference)',
+        () => {
+          const targets = pageRef.current?.querySelectorAll('[data-contact-reveal]');
+          if (targets?.length) {
+            gsap.from(targets, {
+              y: 18,
+              autoAlpha: 0,
+              duration: 0.75,
+              stagger: 0.1,
+              ease: 'power2.out',
+              clearProps: 'transform,visibility',
+            });
+          }
+          applySubtleParallax(pageRef.current);
+        },
+        pageRef
+      );
+
+      return () => mm.revert();
+    },
+    { scope: pageRef }
+  );
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -108,9 +138,15 @@ export default function ContactPage() {
 
   return (
     <PublicLayout>
-      <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-10 md:py-section grid grid-cols-12 gap-8 md:gap-12 items-start">
+      <div
+        ref={pageRef}
+        className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-10 md:py-section grid grid-cols-12 gap-8 md:gap-12 items-start"
+      >
         {/* Left Column */}
-        <div className="col-span-12 lg:col-span-5 flex flex-col gap-3 md:gap-6">
+        <div
+          data-contact-reveal="true"
+          className="col-span-12 lg:col-span-5 flex flex-col gap-3 md:gap-6"
+        >
           <span className="font-label text-label-sm md:text-label-md uppercase text-secondary">
             CORRESPONDENCE
           </span>
@@ -125,14 +161,16 @@ export default function ContactPage() {
             <ArchivalImage
               filename="halftone-eye.png"
               alt="Dithered monochrome eye"
-              className="w-full aspect-square object-cover grayscale contrast-125"
+              parallax
+              wrapperClassName="w-full aspect-square"
+              className="w-full h-full object-cover grayscale contrast-125"
               fallbackClassName="w-full aspect-square"
             />
           </div>
         </div>
 
         {/* Right Column: Contact Form */}
-        <div className="col-span-12 lg:col-span-7 flex flex-col gap-8">
+        <div data-contact-reveal="true" className="col-span-12 lg:col-span-7 flex flex-col gap-8">
           <form
             onSubmit={handleSubmit}
             noValidate

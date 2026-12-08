@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import ArchivalImage from '../components/ArchivalImage';
 import PublicLayout from '../components/PublicLayout';
 import SectionHeading from '../components/SectionHeading';
+import { applySubtleParallax, gsap, revealOnScroll, useGSAP } from '../lib/gsap';
 
 const MAIN_FEATURES = [
   {
@@ -53,11 +55,53 @@ const ANSWER_STEPS = [
 ];
 
 export default function AboutPage() {
+  const pageRef = useRef(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add(
+        '(prefers-reduced-motion: no-preference)',
+        () => {
+          const hero = pageRef.current?.querySelector('[data-about-hero]');
+          if (hero) {
+            gsap.from(hero, {
+              y: 18,
+              autoAlpha: 0,
+              duration: 0.75,
+              ease: 'power2.out',
+              clearProps: 'transform,visibility',
+            });
+          }
+
+          const sections = pageRef.current?.querySelectorAll('[data-about-section]');
+          sections?.forEach((sec) => {
+            const inner = sec.firstElementChild;
+            if (inner) {
+              revealOnScroll(inner, sec);
+            }
+          });
+
+          applySubtleParallax(pageRef.current);
+        },
+        pageRef
+      );
+
+      return () => mm.revert();
+    },
+    { scope: pageRef }
+  );
+
   return (
     <PublicLayout>
-      {/* Page Header */}
-      <section className="border-b border-primary/15">
-        <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-10 md:py-section">
+      <div ref={pageRef}>
+        {/* Page Header */}
+        <section className="border-b border-primary/15">
+          <div
+            data-about-hero="true"
+            className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-10 md:py-section"
+          >
           <span className="font-label text-label-sm md:text-label-md uppercase text-secondary block mb-3 md:mb-4">
             ABOUT CHATVOCATE · INDIAN PENAL CODE ASSISTANT
           </span>
@@ -68,7 +112,7 @@ export default function AboutPage() {
       </section>
 
       {/* 01 Mission */}
-      <section className="border-b border-primary/15">
+      <section data-about-section="true" className="border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-8 md:py-16 grid grid-cols-12 gap-4 md:gap-8">
           <div className="col-span-12 md:col-span-4">
             <SectionHeading number="01" title="MISSION" />
@@ -84,7 +128,7 @@ export default function AboutPage() {
       </section>
 
       {/* 02 Problem Statement */}
-      <section className="border-b border-primary/15">
+      <section data-about-section="true" className="border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-8 md:py-16 grid grid-cols-12 gap-4 md:gap-8">
           <div className="col-span-12 md:col-span-4">
             <SectionHeading number="02" title="PROBLEM STATEMENT" />
@@ -100,7 +144,7 @@ export default function AboutPage() {
       </section>
 
       {/* 03 Proposed Solution */}
-      <section className="border-b border-primary/15">
+      <section data-about-section="true" className="border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-8 md:py-16 grid grid-cols-12 gap-4 md:gap-8 items-center">
           <div className="col-span-12 md:col-span-4">
             <SectionHeading number="03" title="PROPOSED SOLUTION" />
@@ -117,7 +161,9 @@ export default function AboutPage() {
               <ArchivalImage
                 filename="halftone-eye.png"
                 alt="Dithered monochrome halftone eye"
-                className="w-full aspect-square object-cover grayscale contrast-125"
+                parallax
+                wrapperClassName="w-full aspect-square"
+                className="w-full h-full object-cover grayscale contrast-125"
                 fallbackClassName="w-full aspect-square"
               />
             </div>
@@ -126,7 +172,7 @@ export default function AboutPage() {
       </section>
 
       {/* 04 Main Features */}
-      <section className="border-b border-primary/15">
+      <section data-about-section="true" className="border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-8 md:py-16 grid grid-cols-12 gap-4 md:gap-8">
           <div className="col-span-12 md:col-span-4">
             <SectionHeading number="04" title="MAIN FEATURES" />
@@ -148,7 +194,7 @@ export default function AboutPage() {
       </section>
 
       {/* 05 How Chatvocate Answers You */}
-      <section className="border-b border-primary/15">
+      <section data-about-section="true" className="border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-8 md:py-16 flex flex-col gap-5 md:gap-10">
           <SectionHeading number="05" title="HOW CHATVOCATE ANSWERS YOU" />
 
@@ -185,7 +231,7 @@ export default function AboutPage() {
       </section>
 
       {/* 06 Limitations */}
-      <section className="border-b border-primary/15">
+      <section data-about-section="true" className="border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-8 md:py-16 grid grid-cols-12 gap-4 md:gap-8">
           <div className="col-span-12 md:col-span-4">
             <SectionHeading number="06" title="LIMITATIONS" />
@@ -201,7 +247,7 @@ export default function AboutPage() {
       </section>
 
       {/* 07 Legal Disclaimer */}
-      <section id="legal-disclaimer" className="border-b border-primary/15">
+      <section id="legal-disclaimer" data-about-section="true" className="border-b border-primary/15">
         <div className="max-w-[1280px] mx-auto px-5 md:px-page-margin py-8 md:py-16">
           <div className="border border-primary/30 bg-surface p-5 md:p-8 rounded-sm flex flex-col gap-3 md:gap-4">
             <div className="flex items-center justify-between gap-4">
@@ -221,6 +267,7 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+      </div>
     </PublicLayout>
   );
 }
