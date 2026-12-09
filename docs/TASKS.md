@@ -137,7 +137,7 @@
   - Implement `contact.ContactMessage` (`full_name`, `email`, `subject`, `message`, `created_at`), DRF validation, `POST /api/contact/`, and Django Admin registration (no email notifications).
   - Add `contactService.js` and connect `ContactPage.jsx` to `POST /api/contact/` with loading, error, and success states.
 - **Acceptance Tests**:
-  - [ ] `POST /api/contact/` persists valid submissions (`201`) and displays them in Django Admin; invalid/missing fields return `400`.
+  - [x] `POST /api/contact/` persists valid submissions (`201`) and displays them in Django Admin; invalid/missing fields return `400`.
   - [ ] Submitting `/contact` in the UI displays loading state, shows inline validation/server errors on failure, and shows confirmation on success.
 
 ---

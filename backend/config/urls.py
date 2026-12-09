@@ -21,5 +21,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include('accounts.urls')),
     path('api/chat/', include('chatbot.urls')),
+    path('api/contact/', include('contact.urls')),
     path('api/ipc/', include('ipc.urls')),
 ]
