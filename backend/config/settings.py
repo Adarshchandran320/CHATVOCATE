@@ -163,6 +163,7 @@ CHAT_GUEST_THROTTLE_RATE = os.getenv('CHAT_GUEST_THROTTLE_RATE', '20/hour')
 CHAT_USER_THROTTLE_RATE = os.getenv('CHAT_USER_THROTTLE_RATE', '100/hour')
 SIGNUP_THROTTLE_RATE = os.getenv('SIGNUP_THROTTLE_RATE', '10/hour')
 LOGIN_THROTTLE_RATE = os.getenv('LOGIN_THROTTLE_RATE', '20/hour')
+CONTACT_THROTTLE_RATE = os.getenv('CONTACT_THROTTLE_RATE', '5/hour')
 
 # DatabaseCache is used instead of LocMemCache so throttle counters survive across
 # multiple Gunicorn/uWSGI worker processes without requiring Redis (LocMemCache is
@@ -199,6 +200,7 @@ REST_FRAMEWORK = {
         'chat_user': CHAT_USER_THROTTLE_RATE,
         'signup': SIGNUP_THROTTLE_RATE,
         'login': LOGIN_THROTTLE_RATE,
+        'contact': CONTACT_THROTTLE_RATE,
     },
 }
 

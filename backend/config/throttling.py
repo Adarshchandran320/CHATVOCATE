@@ -89,3 +89,16 @@ class LoginRateThrottle(ConfigurableRateThrottle):
             'scope': self.scope,
             'ident': self.get_ident(request),
         }
+
+
+class ContactRateThrottle(ConfigurableRateThrottle):
+    """Rate limit POST /api/contact/ requests per client IP (default 5/hour)."""
+
+    scope = 'contact'
+    setting_name = 'CONTACT_THROTTLE_RATE'
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {
+            'scope': self.scope,
+            'ident': self.get_ident(request),
+        }

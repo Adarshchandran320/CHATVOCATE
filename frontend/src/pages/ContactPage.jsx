@@ -5,6 +5,10 @@ import LoadingIndicator from '../components/LoadingIndicator';
 import PrimaryButton from '../components/PrimaryButton';
 import PublicLayout from '../components/PublicLayout';
 import { applySubtleParallax, gsap, useGSAP } from '../lib/gsap';
+import {
+  extractContactErrors,
+  submitContactMessage,
+} from '../services/contactService';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -13,6 +17,7 @@ const INITIAL_VALUES = {
   email: '',
   subject: '',
   message: '',
+  website: '',
 };
 
 function validateField(name, value) {
@@ -125,15 +130,34 @@ export default function ContactPage() {
 
     setStatus('loading');
     try {
-      // TODO(Ticket 7): Replace simulated delay with POST /api/contact/ when backend contact endpoint is built.
-      await new Promise((resolve) => setTimeout(resolve, 650));
+      await submitContactMessage({
+        name: values.fullName.trim(),
+        email: values.email.trim(),
+        subject: values.subject.trim(),
+        message: values.message.trim(),
+        website: values.website,
+      });
       setStatus('success');
       setValues(INITIAL_VALUES);
       setTouched({});
       setErrors({});
-    } catch {
+    } catch (err) {
+      const { fieldErrors, formError } = extractContactErrors(err);
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors((prev) => ({ ...prev, ...fieldErrors }));
+        setTouched((prev) => ({
+          ...prev,
+          ...Object.fromEntries(Object.keys(fieldErrors).map((k) => [k, true])),
+        }));
+        const firstServerError = ['fullName', 'email', 'subject', 'message'].find(
+          (key) => fieldErrors[key]
+        );
+        if (firstServerError) {
+          fieldRefs[firstServerError]?.current?.focus();
+        }
+      }
       setStatus('error');
-      setSubmitError('UNABLE TO SEND MESSAGE RIGHT NOW. PLEASE TRY AGAIN.');
+      setSubmitError(formError);
     }
   };
 
@@ -175,8 +199,26 @@ export default function ContactPage() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="bg-surface border border-primary/15 rounded-sm p-5 md:p-8 flex flex-col gap-5 md:gap-6"
+            className="relative overflow-hidden bg-surface border border-primary/15 rounded-sm p-5 md:p-8 flex flex-col gap-5 md:gap-6"
           >
+            {/* Hidden honeypot input for automated spam filtering */}
+            <div
+              aria-hidden="true"
+              className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden"
+            >
+              <label htmlFor="contact-website">Website</label>
+              <input
+                id="contact-website"
+                type="text"
+                name="website"
+                value={values.website}
+                onChange={handleChange}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-6">
               <InputField
                 label="Full name"
