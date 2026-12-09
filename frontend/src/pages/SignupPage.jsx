@@ -6,6 +6,7 @@ import LoadingIndicator from '../components/LoadingIndicator';
 import PasswordField from '../components/PasswordField';
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/useAuth';
+import { extractAuthErrors } from '../services/authService';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_STRENGTH_REGEX = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -142,16 +143,36 @@ export default function SignupPage() {
     setStatus('loading');
     try {
       await signup({
-        fullName: values.fullName,
+        fullName: values.fullName.trim(),
         email: values.email.trim(),
+        password: values.password,
+        confirmPassword: values.confirmPassword,
       });
       setStatus('success');
-      window.setTimeout(() => {
-        navigate('/chat', { replace: true });
-      }, 300);
-    } catch {
+      navigate('/chat', { replace: true });
+    } catch (err) {
+      const { fieldErrors, formError: serverError } = extractAuthErrors(
+        err,
+        'UNABLE TO CREATE ACCOUNT. PLEASE TRY AGAIN.'
+      );
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors((prev) => ({ ...prev, ...fieldErrors }));
+        setTouched((prev) => ({
+          ...prev,
+          ...Object.fromEntries(Object.keys(fieldErrors).map((k) => [k, true])),
+        }));
+        const firstServerError = [
+          'fullName',
+          'email',
+          'password',
+          'confirmPassword',
+        ].find((key) => fieldErrors[key]);
+        if (firstServerError) {
+          fieldRefs[firstServerError]?.current?.focus();
+        }
+      }
       setStatus('error');
-      setFormError('UNABLE TO CREATE ACCOUNT. PLEASE TRY AGAIN.');
+      setFormError(serverError);
     }
   };
 

@@ -6,6 +6,7 @@ import LoadingIndicator from '../components/LoadingIndicator';
 import PasswordField from '../components/PasswordField';
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/useAuth';
+import { extractAuthErrors } from '../services/authService';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -31,7 +32,6 @@ export default function LoginPage() {
   const [touched, setTouched] = useState({});
   const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
   const [formError, setFormError] = useState('');
-  const [showForgotInfo, setShowForgotInfo] = useState(false);
 
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
@@ -83,14 +83,27 @@ export default function LoginPage() {
 
     setStatus('loading');
     try {
-      await login({ email: values.email.trim(), remember: values.remember });
+      await login({
+        email: values.email.trim(),
+        password: values.password,
+        remember: values.remember,
+      });
       setStatus('success');
-      window.setTimeout(() => {
-        navigate(redirectTarget, { replace: true });
-      }, 300);
-    } catch {
+      navigate(redirectTarget, { replace: true });
+    } catch (err) {
+      const { fieldErrors, formError: serverError } = extractAuthErrors(
+        err,
+        'UNABLE TO LOG IN. PLEASE CHECK YOUR CREDENTIALS.'
+      );
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors((prev) => ({ ...prev, ...fieldErrors }));
+        setTouched((prev) => ({
+          ...prev,
+          ...Object.fromEntries(Object.keys(fieldErrors).map((k) => [k, true])),
+        }));
+      }
       setStatus('error');
-      setFormError('UNABLE TO LOG IN. PLEASE CHECK YOUR CREDENTIALS.');
+      setFormError(serverError);
     }
   };
 
@@ -174,26 +187,13 @@ export default function LoginPage() {
                 </span>
               </label>
 
-              <button
-                type="button"
-                onClick={() => setShowForgotInfo((prev) => !prev)}
+              <Link
+                to="/contact"
                 className="font-label text-label-sm uppercase text-secondary hover:text-primary transition-colors duration-state-change"
               >
                 FORGOT PASSWORD?
-              </button>
+              </Link>
             </div>
-
-            {showForgotInfo && (
-              <div className="border border-primary/15 bg-background px-3.5 py-2.5 rounded-sm">
-                <p className="font-body text-body-sm text-secondary">
-                  Need help accessing your account? Reach out via our{' '}
-                  <Link to="/contact" className="text-primary underline underline-offset-4">
-                    Contact page
-                  </Link>
-                  .
-                </p>
-              </div>
-            )}
 
             {status === 'error' && formError && (
               <div role="alert" className="font-label text-label-sm uppercase text-error">

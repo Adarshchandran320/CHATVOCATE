@@ -12,11 +12,15 @@ export default function ChatInput({
   const trimmed = value.trim();
   const canSubmit = Boolean(trimmed) && !disabled;
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     if (!canSubmit) return;
-    onSubmit(trimmed);
+    const submitted = trimmed;
     setValue('');
+    const result = await onSubmit(submitted);
+    if (result === false) {
+      setValue((current) => (current ? current : submitted));
+    }
   };
 
   const handleKeyDown = (e) => {

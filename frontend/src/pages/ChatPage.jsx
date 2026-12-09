@@ -1,32 +1,120 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ChatInput from '../components/ChatInput';
 import ChatMessage from '../components/ChatMessage';
 import LoadingIndicator from '../components/LoadingIndicator';
-import { useAuth } from '../context/useAuth';
 import {
-  INITIAL_CONVERSATIONS,
   SUGGESTED_PROMPTS,
   WELCOME_MESSAGE,
-  createMockId,
-  getMockLegalReply,
-} from '../mocks/chatMock';
+  createMessageId,
+} from '../constants/chat';
+import { useAuth } from '../context/useAuth';
+import { WIDGET_CONVERSATION_KEY } from '../services/api';
+import {
+  deleteConversation,
+  fetchConversation,
+  fetchHistory,
+  parseChatError,
+  sendChatMessage,
+} from '../services/chatService';
 
 export default function ChatPage() {
-  const [conversations, setConversations] = useState(INITIAL_CONVERSATIONS);
-  const [activeId, setActiveId] = useState(INITIAL_CONVERSATIONS[0].id);
-  const [isLoading, setIsLoading] = useState(false);
+  const [conversations, setConversations] = useState([]);
+  const [activeId, setActiveId] = useState(null);
+  const [activeMessages, setActiveMessages] = useState([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [isLoadingThread, setIsLoadingThread] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [chatError, setChatError] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const inFlightRef = useRef(false);
   const messagesEndRef = useRef(null);
   const { logout } = useAuth();
   const navigate = useNavigate();
 
-  const activeConversation =
-    conversations.find((c) => c.id === activeId) || conversations[0];
+  const activeConversation = conversations.find((c) => c.id === activeId) || null;
+  const displayTitle = activeConversation?.title || 'New Conversation';
+  const displayHeaderTitle = activeConversation?.headerTitle || 'NEW IPC INQUIRY';
+
+  const loadConversationThread = useCallback(async (id) => {
+    setIsLoadingThread(true);
+    setChatError(null);
+    try {
+      const detail = await fetchConversation(id);
+      setActiveId(detail.id);
+      setActiveMessages(detail.messages);
+      setConversations((prev) =>
+        prev.map((c) => (c.id === detail.id ? { ...c, ...detail } : c))
+      );
+    } catch (err) {
+      setChatError(parseChatError(err));
+    } finally {
+      setIsLoadingThread(false);
+    }
+  }, []);
+
+  const loadHistory = useCallback(
+    async ({ selectFirst = true } = {}) => {
+      setIsLoadingHistory(true);
+      setHistoryError('');
+      try {
+        const list = await fetchHistory();
+        setConversations(list);
+        if (selectFirst && list.length > 0) {
+          await loadConversationThread(list[0].id);
+        } else if (selectFirst) {
+          setActiveId(null);
+          setActiveMessages([]);
+        }
+      } catch (err) {
+        setHistoryError(parseChatError(err).message);
+      } finally {
+        setIsLoadingHistory(false);
+      }
+    },
+    [loadConversationThread]
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    fetchHistory()
+      .then(async (list) => {
+        if (!active) return;
+        setConversations(list);
+        if (list.length > 0) {
+          try {
+            const detail = await fetchConversation(list[0].id);
+            if (!active) return;
+            setActiveId(detail.id);
+            setActiveMessages(detail.messages);
+            setConversations((prev) =>
+              prev.map((c) => (c.id === detail.id ? { ...c, ...detail } : c))
+            );
+          } catch (err) {
+            if (active) setChatError(parseChatError(err));
+          }
+        }
+      })
+      .catch((err) => {
+        if (active) setHistoryError(parseChatError(err).message);
+      })
+      .finally(() => {
+        if (active) setIsLoadingHistory(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeId, activeConversation?.messages?.length, isLoading]);
+  }, [activeId, activeMessages.length, isSending, chatError]);
 
   useEffect(() => {
     if (!drawerOpen) return undefined;
@@ -40,85 +128,123 @@ export default function ChatPage() {
   }, [drawerOpen]);
 
   const handleNewConversation = () => {
-    const newId = createMockId('conv');
-    const nextConv = {
-      id: newId,
-      title: 'New Conversation',
-      headerTitle: 'NEW IPC INQUIRY',
-      date: '07 Dec 2026',
-      messages: [],
-    };
-    setConversations((prev) => [nextConv, ...prev]);
-    setActiveId(newId);
+    if (isSending) return;
+    setActiveId(null);
+    setActiveMessages([]);
+    setChatError(null);
+    setConfirmDeleteId(null);
     setDrawerOpen(false);
   };
 
-  const handleSelectConversation = (id) => {
-    setActiveId(id);
+  const handleSelectConversation = async (id) => {
+    if (isSending) return;
+    setConfirmDeleteId(null);
     setDrawerOpen(false);
+    await loadConversationThread(id);
   };
 
-  const handleSendMessage = (queryText) => {
-    const targetId = activeConversation.id;
+  const handleConfirmDelete = async (id) => {
+    if (deletingId) return;
+    setDeletingId(id);
+    setHistoryError('');
+    try {
+      await deleteConversation(id);
+      try {
+        if (window.sessionStorage.getItem(WIDGET_CONVERSATION_KEY) === String(id)) {
+          window.sessionStorage.removeItem(WIDGET_CONVERSATION_KEY);
+        }
+      } catch {
+        // Ignore storage unavailability.
+      }
+
+      const remaining = conversations.filter((c) => c.id !== id);
+      setConversations(remaining);
+      setConfirmDeleteId(null);
+
+      if (activeId === id) {
+        if (remaining.length > 0) {
+          await loadConversationThread(remaining[0].id);
+        } else {
+          setActiveId(null);
+          setActiveMessages([]);
+          setChatError(null);
+        }
+      }
+    } catch (err) {
+      setHistoryError(parseChatError(err).message);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleSendMessage = async (queryText) => {
+    if (inFlightRef.current || isSending) return false;
+    inFlightRef.current = true;
+    setChatError(null);
+
     const userMessage = {
-      id: createMockId('user'),
+      id: createMessageId('user'),
       role: 'user',
       content: queryText,
       sources: [],
     };
 
-    setConversations((prev) =>
-      prev.map((conv) => {
-        if (conv.id !== targetId) return conv;
-        const isFirstPrompt = conv.messages.length === 0;
-        const shortTitle =
-          queryText.length > 30 ? `${queryText.slice(0, 30)}...` : queryText;
-        return {
-          ...conv,
-          title: isFirstPrompt ? shortTitle : conv.title,
-          headerTitle: isFirstPrompt ? queryText.toUpperCase() : conv.headerTitle,
-          messages: [...conv.messages, userMessage],
-        };
-      })
-    );
+    const previousId = activeId;
+    setActiveMessages((prev) => [...prev, userMessage]);
+    setIsSending(true);
 
-    setIsLoading(true);
-    window.setTimeout(() => {
-      const reply = getMockLegalReply(queryText);
+    try {
+      const response = await sendChatMessage({
+        message: queryText,
+        conversationId: previousId,
+      });
+
       const assistantMessage = {
-        id: createMockId('assistant'),
+        id: createMessageId('assistant'),
         role: 'assistant',
-        content: reply.paragraphs,
-        sources: reply.sources,
+        content: response.answer,
+        sources: response.sources,
       };
-      setConversations((prev) =>
-        prev.map((conv) =>
-          conv.id === targetId
-            ? { ...conv, messages: [...conv.messages, assistantMessage] }
-            : conv
-        )
-      );
-      setIsLoading(false);
-    }, 650);
+      setActiveMessages((prev) => [...prev, assistantMessage]);
+
+      const nextConversationId = response.conversationId ?? previousId;
+      if (!previousId && nextConversationId) {
+        setActiveId(nextConversationId);
+      }
+
+      // Sync sidebar list & backend-generated title.
+      try {
+        const updatedList = await fetchHistory();
+        setConversations(updatedList);
+      } catch {
+        // Non-blocking: active chat already updated.
+      }
+
+      return true;
+    } catch (err) {
+      setActiveMessages((prev) => prev.filter((m) => m.id !== userMessage.id));
+      setChatError(parseChatError(err));
+      return false;
+    } finally {
+      inFlightRef.current = false;
+      setIsSending(false);
+    }
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 
   const sidebarContent = (isMobileDrawer = false) => (
     <div className="flex flex-col justify-between h-full">
-      <div className="flex flex-col min-h-0">
+      <div className="flex flex-col min-h-0 flex-1">
         <div
           className={`${
             isMobileDrawer ? 'h-14 px-4' : 'h-16 px-5'
-          } border-b border-primary/15 flex items-center justify-between`}
+          } border-b border-primary/15 flex items-center justify-between shrink-0`}
         >
-          <Link
-            to="/"
-            className="font-headline italic text-headline-sm text-primary"
-          >
+          <Link to="/" className="font-headline italic text-headline-sm text-primary">
             CHATVOCATE
           </Link>
           {isMobileDrawer ? (
@@ -140,17 +266,16 @@ export default function ChatPage() {
               </svg>
             </button>
           ) : (
-            <span className="font-label text-label-sm uppercase text-secondary">
-              IPC
-            </span>
+            <span className="font-label text-label-sm uppercase text-secondary">IPC</span>
           )}
         </div>
 
-        <div className="p-4 border-b border-primary/15">
+        <div className="p-4 border-b border-primary/15 shrink-0">
           <button
             type="button"
             onClick={handleNewConversation}
-            className="w-full inline-flex items-center justify-center gap-2 bg-transparent text-primary border border-primary/25 px-4 py-2.5 rounded-sm font-label text-label-sm lg:text-label-md uppercase hover:border-primary transition-colors duration-state-change"
+            disabled={isSending}
+            className="w-full inline-flex items-center justify-center gap-2 bg-transparent text-primary border border-primary/25 px-4 py-2.5 rounded-sm font-label text-label-sm lg:text-label-md uppercase hover:border-primary transition-colors duration-state-change disabled:opacity-40"
           >
             <svg
               className="w-3.5 h-3.5"
@@ -166,43 +291,124 @@ export default function ChatPage() {
           </button>
         </div>
 
-        <div className="px-4 py-3">
+        <div className="px-4 py-3 shrink-0">
           <span className="font-label text-label-sm uppercase text-secondary">
             PREVIOUS CONVERSATIONS
           </span>
         </div>
 
-        <nav aria-label="Conversation History" className="flex flex-col overflow-y-auto">
-          {conversations.map((conv) => {
-            const isActive = conv.id === activeConversation.id;
-            return (
-              <button
-                key={conv.id}
-                type="button"
-                onClick={() => handleSelectConversation(conv.id)}
-                className={`text-left border-l-2 px-4 py-3 flex flex-col gap-1 transition-colors duration-state-change ${
-                  isActive
-                    ? 'border-primary bg-surface-raised'
-                    : 'border-transparent hover:bg-surface'
-                }`}
-              >
-                <span
-                  className={`font-label text-label-sm lg:text-label-md uppercase truncate ${
-                    isActive ? 'text-primary' : 'text-secondary'
+        {historyError && (
+          <div className="px-4 pb-3 flex flex-col gap-2">
+            <p role="alert" className="font-label text-label-sm uppercase text-error">
+              {historyError}
+            </p>
+            <button
+              type="button"
+              onClick={() => loadHistory({ selectFirst: conversations.length === 0 })}
+              className="self-start font-label text-label-sm uppercase text-primary border-b border-primary/40 hover:border-primary"
+            >
+              RETRY
+            </button>
+          </div>
+        )}
+
+        <nav aria-label="Conversation History" className="flex flex-col overflow-y-auto flex-1">
+          {isLoadingHistory ? (
+            <div className="px-4 py-4">
+              <LoadingIndicator label="LOADING HISTORY" />
+            </div>
+          ) : conversations.length === 0 ? (
+            <p className="px-4 py-3 font-body text-body-sm text-secondary">
+              No saved conversations yet.
+            </p>
+          ) : (
+            conversations.map((conv) => {
+              const isActive = conv.id === activeId;
+              const isConfirming = confirmDeleteId === conv.id;
+              const isDeletingThis = deletingId === conv.id;
+
+              return (
+                <div
+                  key={conv.id}
+                  className={`border-l-2 transition-colors duration-state-change ${
+                    isActive
+                      ? 'border-primary bg-surface-raised'
+                      : 'border-transparent hover:bg-surface'
                   }`}
                 >
-                  {conv.title}
-                </span>
-                <span className="font-label text-label-sm uppercase text-secondary">
-                  {conv.date}
-                </span>
-              </button>
-            );
-          })}
+                  <div className="flex items-start justify-between gap-2 px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectConversation(conv.id)}
+                      className="flex-1 min-w-0 text-left flex flex-col gap-1"
+                    >
+                      <span
+                        className={`font-label text-label-sm lg:text-label-md uppercase truncate ${
+                          isActive ? 'text-primary' : 'text-secondary'
+                        }`}
+                      >
+                        {conv.title}
+                      </span>
+                      <span className="font-label text-label-sm uppercase text-secondary">
+                        {conv.date}
+                      </span>
+                    </button>
+
+                    {!isConfirming && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(conv.id)}
+                        aria-label={`Delete ${conv.title}`}
+                        title="Delete conversation"
+                        className="p-1 text-secondary hover:text-primary transition-colors duration-state-change shrink-0"
+                      >
+                        <svg
+                          className="w-3.5 h-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.25"
+                          aria-hidden="true"
+                        >
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+
+                  {isConfirming && (
+                    <div className="px-4 pb-3 flex items-center gap-3">
+                      <span className="font-label text-label-sm uppercase text-secondary">
+                        Delete?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleConfirmDelete(conv.id)}
+                        disabled={isDeletingThis}
+                        aria-label="Confirm delete conversation"
+                        className="font-label text-label-sm uppercase text-error hover:opacity-80 disabled:opacity-40"
+                      >
+                        {isDeletingThis ? 'DELETING...' : 'CONFIRM'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        disabled={isDeletingThis}
+                        aria-label="Cancel delete"
+                        className="font-label text-label-sm uppercase text-secondary hover:text-primary"
+                      >
+                        CANCEL
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </nav>
       </div>
 
-      <div className="p-4 border-t border-primary/15 flex items-center justify-between">
+      <div className="p-4 border-t border-primary/15 flex items-center justify-between shrink-0">
         <Link
           to="/about"
           className="font-label text-label-sm uppercase text-secondary hover:text-primary transition-colors duration-state-change"
@@ -252,7 +458,7 @@ export default function ChatPage() {
         {/* Desktop Top Bar */}
         <header className="hidden lg:flex h-16 border-b border-primary/15 px-8 items-center justify-between gap-4">
           <h1 className="font-label text-label-lg uppercase text-primary truncate">
-            {activeConversation.headerTitle}
+            {displayHeaderTitle}
           </h1>
           <span className="font-label text-label-sm uppercase text-secondary shrink-0">
             INDIAN PENAL CODE · SOURCE-CITED
@@ -280,7 +486,7 @@ export default function ChatPage() {
             </svg>
           </button>
           <h1 className="font-label text-label-sm uppercase text-primary truncate max-w-[210px]">
-            {activeConversation.title}
+            {displayTitle}
           </h1>
           <Link
             to="/"
@@ -293,7 +499,11 @@ export default function ChatPage() {
         {/* Centered Reading Column */}
         <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6 md:py-10">
           <div className="max-w-[720px] mx-auto flex flex-col gap-6 md:gap-8">
-            {activeConversation.messages.length === 0 ? (
+            {isLoadingThread ? (
+              <div className="self-start">
+                <LoadingIndicator bordered label="Loading Conversation" />
+              </div>
+            ) : activeMessages.length === 0 ? (
               <div className="flex flex-col gap-5">
                 <ChatMessage
                   role="assistant"
@@ -306,7 +516,8 @@ export default function ChatPage() {
                       key={prompt}
                       type="button"
                       onClick={() => handleSendMessage(prompt)}
-                      className="border border-primary/20 px-3 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary text-left hover:border-primary transition-colors duration-state-change"
+                      disabled={isSending}
+                      className="border border-primary/20 px-3 py-1.5 rounded-sm font-label text-label-sm uppercase text-primary text-left hover:border-primary transition-colors duration-state-change disabled:opacity-40"
                     >
                       {prompt}
                     </button>
@@ -314,7 +525,7 @@ export default function ChatPage() {
                 </div>
               </div>
             ) : (
-              activeConversation.messages.map((msg) => (
+              activeMessages.map((msg) => (
                 <ChatMessage
                   key={msg.id}
                   role={msg.role}
@@ -325,9 +536,18 @@ export default function ChatPage() {
               ))
             )}
 
-            {isLoading && (
+            {isSending && (
               <div className="self-start">
                 <LoadingIndicator bordered label="Retrieving IPC Sections" />
+              </div>
+            )}
+
+            {chatError && (
+              <div
+                role="alert"
+                className="border border-error/40 bg-surface px-4 py-3 rounded-sm font-body text-body-md text-primary"
+              >
+                {chatError.message}
               </div>
             )}
 
@@ -338,7 +558,7 @@ export default function ChatPage() {
         {/* Fixed Bottom Input Bar */}
         <div className="sticky bottom-0 z-20 border-t border-primary/15 bg-background px-4 md:px-8 py-3 md:py-5">
           <div className="max-w-[720px] mx-auto flex flex-col gap-2">
-            <ChatInput onSubmit={handleSendMessage} disabled={isLoading} />
+            <ChatInput onSubmit={handleSendMessage} disabled={isSending || isLoadingThread} />
             <p className="font-body text-body-sm text-secondary text-center">
               Chatvocate is an educational legal information assistant, not a lawyer.
             </p>

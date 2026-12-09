@@ -125,6 +125,7 @@ export default function ContactPage() {
 
     setStatus('loading');
     try {
+      // TODO(Ticket 7): Replace simulated delay with POST /api/contact/ when backend contact endpoint is built.
       await new Promise((resolve) => setTimeout(resolve, 650));
       setStatus('success');
       setValues(INITIAL_VALUES);
